@@ -54,6 +54,18 @@ button,input,select,textarea{font:inherit;color:inherit}
 .etq-perdido{background:var(--vermelho-cl);color:var(--vermelho)}
 .etq-aberto{background:var(--areia);color:var(--grafite)}
 .etq-dal{background:var(--vinho-cl);color:var(--vinho)}
+/* temperatura do orçamento (08/12/2026): botão colorido na lateral do cartão */
+.neg{position:relative;padding-right:36px}
+.temp{position:absolute;top:0;right:0;bottom:0;width:26px;border:0;border-left:1px dashed var(--linha);border-radius:0 6px 6px 0;background:var(--areia-cl);padding:0;cursor:pointer;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-size:13px;line-height:1}
+button.temp:hover{outline:2px solid var(--grafite)}
+span.temp{cursor:inherit}
+.temp-frio,.temp-morno,.temp-quente,.temp-fervendo{border-left:0}
+.temp-frio{background:#2F80ED}.temp-morno{background:#F2C200}.temp-quente{background:#F2711C}.temp-fervendo{background:#C0141B}
+.temp-menu{position:fixed;z-index:70;background:#fff;border-radius:8px;box-shadow:0 4px 18px rgba(0,0,0,.22);padding:6px;display:flex;flex-direction:column;gap:2px;min-width:170px}
+.temp-menu button{display:flex;align-items:center;gap:9px;border:0;background:none;padding:7px 10px;border-radius:6px;cursor:pointer;font:inherit;text-align:left}
+.temp-menu button:hover,.temp-menu button.on{background:var(--areia-cl)}
+.bola{display:inline-block;width:12px;height:12px;border-radius:50%;vertical-align:-1px;flex:none}
 .tabela-caixa{background:#fff;border-radius:var(--raio);box-shadow:var(--sombra);overflow-x:auto}
 table{width:100%;border-collapse:collapse}
 th,td{padding:8px 10px;text-align:left;border-bottom:1px solid var(--areia);white-space:nowrap}
@@ -158,6 +170,9 @@ th{position:static}h2{break-after:avoid}tr{break-inside:avoid}
         <div class="fg"><label for="f-data">Data do orçamento</label><input id="f-data" type="date">
           <span class="dica">Pode ser uma data antiga. É ela que conta no relatório mês a mês.</span></div>
         <div class="fg"><label for="f-etapa">Etapa</label><select id="f-etapa" onchange="mostrarMotivo()"></select></div>
+        <div class="fg"><label for="f-temp">Temperatura</label><select id="f-temp">
+          <option value="">— sem marcação —</option><option value="frio">❄️ Frio</option><option value="morno">⛅ Morno</option><option value="quente">🔥 Quente</option><option value="fervendo">🔥🔥 Fervendo</option></select></div>
+        <div class="fg"></div>
         <div class="fg"><label for="f-cliente">Cliente *</label><input id="f-cliente" maxlength="120"></div>
         <div class="fg"><label for="f-telefone">Telefone</label><div style="display:flex;gap:6px"><input id="f-telefone" maxlength="40" inputmode="tel"><button type="button" class="btn" onclick="mandarWhatsApp($('f-telefone').value,$('f-cliente').value)">WhatsApp</button></div></div>
         <div class="fg"><label for="f-produto">Produto</label><input id="f-produto" maxlength="120" list="dl-produtos"></div>
@@ -173,6 +188,12 @@ th{position:static}h2{break-after:avoid}tr{break-inside:avoid}
         <div class="fg l2"><label for="f-situacao">Situação / próximo passo</label><input id="f-situacao" maxlength="160" placeholder="ex.: Aguardando devolutiva"></div>
         <div class="fg l2 oculto" id="fg-motivo"><label for="f-motivo">Motivo da perda</label><input id="f-motivo" maxlength="160"></div>
         <div class="fg l2"><label for="f-nota">Anotar contato</label><textarea id="f-nota" maxlength="1000" placeholder="O que foi conversado (fica no histórico, com data e nome)"></textarea></div>
+      </div>
+      <h2 id="f-anexos-titulo" style="margin-top:14px">Anexos</h2>
+      <div id="f-anexos"></div>
+      <div class="barra" id="f-anexar-barra" style="margin-top:8px">
+        <label class="btn">📎 Anexar arquivo<input type="file" id="f-arquivo" multiple accept=".pdf,.jpg,.jpeg,.png,.webp,.gif,.heic,.xls,.xlsx,.csv,.doc,.docx" style="display:none" onchange="anexarArquivos(this.files)"></label>
+        <span class="dica" id="f-anexo-msg">PDF, imagem/print, planilha ou Word, até 10 MB cada.</span>
       </div>
       <div class="notas" id="f-notas"></div>
       <div class="dica" id="f-quem" style="margin-top:10px"></div>
@@ -291,7 +312,15 @@ const ETAPAS=[
 const MESES=['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];
 
 let cracha='', eu=null, dados={orcamentos:[]}, versao=0, dal=null, vista='funil', fichaId=null;
-const filtro={busca:'',ano:'',marca:'',vendedor:'',situacao:'',semData:false};
+const filtro={busca:'',ano:'',marca:'',vendedor:'',situacao:'',semData:false,temperatura:''};
+// Temperatura do orçamento (08/12/2026, pedido da Solutio): quente, morno ou frio.
+const TEMPERATURAS=[
+  {id:'frio',nome:'Frio',icone:'❄️',cor:'#2F80ED'},
+  {id:'morno',nome:'Morno',icone:'⛅',cor:'#F2C200'},
+  {id:'quente',nome:'Quente',icone:'🔥',cor:'#F2711C'},
+  {id:'fervendo',nome:'Fervendo',icone:'🔥🔥',cor:'#C0141B'}
+];
+function temperatura(id){ return TEMPERATURAS.find(function(t){ return t.id===id; })||null; }
 
 // ---------- janelas do sistema (nunca a caixa do navegador) ----------
 function janela(titulo,texto,comCancelar,rotuloSim){
@@ -351,6 +380,7 @@ async function entrar(){
 }
 function sair(venceu){
   cracha=''; eu=null;
+  if(vista==='acessos') $('conteudo').replaceChildren();
   try{ sessionStorage.removeItem('solutio-cracha-'+SISTEMA); sessionStorage.removeItem('solutio-eu-'+SISTEMA); }catch(e){}
   $('tela-app').classList.add('oculto'); $('tela-login').classList.remove('oculto');
   if(venceu===true) $('l-msg').textContent='Sua sessão venceu. Entre de novo.';
@@ -440,6 +470,8 @@ function barraFiltros(comNovo){
     '<input placeholder="Buscar cliente, produto, profissional…" value="'+esc(filtro.busca)+'" oninput="filtro.busca=this.value;clearTimeout(window._tb);window._tb=setTimeout(render,250)" style="min-width:220px">'+
     sel('ano','Todos os anos',anosComDados(),filtro.ano)+sel('marca','Todas as marcas',pega('marca'),filtro.marca)+
     sel('vendedor','Todos os vendedores',pega('vendedor'),filtro.vendedor)+
+    '<select onchange="filtro.temperatura=this.value;render()"><option value="">Todas as temperaturas</option>'+
+      TEMPERATURAS.concat([{id:'sem',nome:'Sem marcação'}]).map(function(t){ return '<option value="'+t.id+'"'+(filtro.temperatura===t.id?' selected':'')+'>'+(t.icone?t.icone+' ':'')+t.nome+'</option>'; }).join('')+'</select>'+
     '<label style="font-size:13px;display:flex;gap:5px;align-items:center"><input type="checkbox"'+(filtro.semData?' checked':'')+' onchange="filtro.semData=this.checked;render()"> Só sem data</label>'+
     '<span class="esp"></span>'+
     (comNovo&&podeAlterar()?'<button class="btn btn-p" onclick="abrirFicha()">+ Novo orçamento</button>':'')+
@@ -452,13 +484,15 @@ function filtrados(){
     if(filtro.marca && o.marca!==filtro.marca) return false;
     if(filtro.vendedor && o.vendedor!==filtro.vendedor) return false;
     if(filtro.semData && o.dataOrcamento) return false;
+    if(filtro.temperatura==='sem' ? !!temperatura(o.temperatura) : (filtro.temperatura && o.temperatura!==filtro.temperatura)) return false;
     if(b && [o.cliente,o.produto,o.profissional,o.marca,o.vendedor,o.cidade].join(' ').toLowerCase().indexOf(b)<0) return false;
     return true;
   });
 }
 function etiquetas(o){
   const e=etapa(o.etapa);
-  return (o.dataOrcamento?'':'<span class="etq etq-semdata">sem data</span>')+
+  return ((o.anexos||[]).length?'<span class="etq etq-aberto">📎 '+o.anexos.length+'</span>':'')+
+    (o.dataOrcamento?'':'<span class="etq etq-semdata">sem data</span>')+
     (e.tipo==='ganho'?'<span class="etq etq-ganho">Fechado</span>':e.tipo==='perdido'?'<span class="etq etq-perdido">Perdido</span>':'');
 }
 
@@ -480,9 +514,122 @@ function htmlFunil(){
             (o.valor?'<div class="v">'+moeda(o.valor)+'</div>':'')+
             '<div class="p">'+esc([o.vendedor,o.dataOrcamento?dataBR(o.dataOrcamento):''].filter(Boolean).join(' · '))+'</div>'+
             (o.situacao?'<div class="p">→ '+esc(o.situacao)+'</div>':'')+
-            (nivel()>=NIVEL.gerente?'<div class="p">👤 '+(o.dono?esc(nomeDoDono(o.dono)):'<i>sem responsável</i>')+'</div>':'')+etiquetas(o)+'</div>';
+            (nivel()>=NIVEL.gerente?'<div class="p">👤 '+(o.dono?esc(nomeDoDono(o.dono)):'<i>sem responsável</i>')+'</div>':'')+etiquetas(o)+htmlTemp(o)+'</div>';
         }).join(''):'<div class="vazio" style="padding:14px">Nada aqui</div>')+'</div>';
     }).join('')+'</div>';
+}
+
+// ---------- temperatura (botão colorido na lateral do cartão) ----------
+function htmlTemp(o){
+  const t=temperatura(o.temperatura);
+  const rot='Temperatura: '+(t?t.nome:'sem marcação');
+  const cls='temp'+(t?' temp-'+t.id:'');
+  // Ícones empilhados na faixa (Fervendo = duas chamas, uma em cima da outra).
+  const icones=t?Array.from(t.icone.matchAll(/\p{Extended_Pictographic}️?/gu)).map(function(m){ return '<span aria-hidden="true">'+m[0]+'</span>'; }).join(''):'';
+  if(!podeAlterar()) return t?'<span class="'+cls+'" title="'+rot+'">'+icones+'</span>':'';
+  return '<button type="button" class="'+cls+'" title="'+rot+' (clique para mudar)" aria-label="'+rot+'" onclick="event.stopPropagation();menuTemperatura(this,\''+esc(o.id)+'\')">'+icones+'</button>';
+}
+function fecharMenuTemp(){ const m=$('menu-temp'); if(m) m.remove(); }
+function menuTemperatura(botao,id){
+  fecharMenuTemp();
+  const o=ativos().find(function(x){ return x.id===id; }); if(!o) return;
+  const m=document.createElement('div'); m.id='menu-temp'; m.className='temp-menu';
+  m.innerHTML=TEMPERATURAS.map(function(t){
+    return '<button type="button" data-t="'+t.id+'"'+(o.temperatura===t.id?' class="on"':'')+'><span style="min-width:34px">'+t.icone+'</span>'+t.nome+'</button>';
+  }).join('')+'<button type="button" data-t=""'+(temperatura(o.temperatura)?'':' class="on"')+'><span style="min-width:34px;color:var(--cinza)">—</span>Sem marcação</button>';
+  m.onclick=function(e){ const b=e.target.closest('button'); if(b){ e.stopPropagation(); marcarTemperatura(id,b.dataset.t); } };
+  document.body.appendChild(m);
+  const r=botao.getBoundingClientRect();
+  m.style.top=Math.max(8,Math.min(r.top,window.innerHeight-m.offsetHeight-8))+'px';
+  m.style.left=Math.max(8,Math.min(r.right+6,window.innerWidth-m.offsetWidth-8))+'px';
+  setTimeout(function(){ document.addEventListener('click',fecharMenuTemp,{once:true}); },0);
+}
+async function marcarTemperatura(id,t){
+  fecharMenuTemp();
+  if(t && !temperatura(t)) return;
+  const ok=await alterar(function(base){
+    const o=base.orcamentos.find(function(x){ return x.id===id; });
+    if(!o || (o.temperatura||'')===t) return false;
+    if(t) o.temperatura=t; else delete o.temperatura;
+    o.atualizadoEm=agora(); o.atualizadoPor=eu.n;
+  });
+  if(ok) render();
+}
+
+// ---------- anexos do orçamento (08/12/2026) ----------
+// O arquivo vai cru para o porteiro, que guarda no armazenamento PRIVADO da
+// Solutio. Ver/baixar pede ao porteiro um link de 2 minutos (fica anotado).
+const ANEXO_MAX=10*1024*1024;
+const ANEXO_ACEITOS=/\.(pdf|jpe?g|png|webp|gif|heic|xlsx?|csv|docx?)$/i;
+const ANEXO_DICA='PDF, imagem/print, planilha ou Word, até 10 MB cada.';
+function podeApagarAnexo(a){ return podeAlterar() && (a.por===eu.u || nivel()>=NIVEL.gerente); }
+function mostrarAnexosFicha(){
+  const o=fichaId?ativos().find(function(x){ return x.id===fichaId; }):null;
+  if(!o){
+    $('f-anexos-titulo').textContent='Anexos';
+    $('f-anexos').innerHTML='<div class="dica">Salve o orçamento primeiro; depois dá para anexar arquivos.</div>';
+    $('f-anexar-barra').classList.add('oculto'); return;
+  }
+  $('f-anexar-barra').classList.toggle('oculto',!podeAlterar());
+  const l=o.anexos||[];
+  $('f-anexos-titulo').textContent='Anexos ('+l.length+')';
+  $('f-anexos').innerHTML=l.length?'<div class="tabela-caixa"><table><tbody>'+l.map(function(a){
+    const id=esc(a.id);
+    return '<tr><td>📎 '+esc(a.nome)+' <span class="dica">'+tamanhoBR(a.tamanho)+' · '+dataBR(a.em)+' · '+esc(a.porNome||a.por)+'</span></td>'+
+      '<td style="text-align:right;white-space:nowrap"><button type="button" class="btn" onclick="abrirAnexo(\''+id+'\',\'ver\')">Ver</button> '+
+      '<button type="button" class="btn" onclick="abrirAnexo(\''+id+'\',\'baixar\')">Baixar</button>'+
+      (podeApagarAnexo(a)?' <button type="button" class="btn" style="color:var(--vermelho)" onclick="apagarAnexo(\''+id+'\')">Apagar</button>':'')+'</td></tr>';
+  }).join('')+'</tbody></table></div>':'<div class="dica">Nenhum anexo.</div>';
+}
+async function enviarArquivo(id,f){
+  const url=WORKER+'?orcamento='+encodeURIComponent(id)+'&nome='+encodeURIComponent(f.name);
+  let r;
+  try{ r=await fetch(url,{method:'POST',headers:{'X-Action':'anexo-enviar','X-Sistema':SISTEMA,'Authorization':'Bearer '+cracha,'Content-Type':'application/octet-stream'},body:f}); }
+  catch(e){ return {status:0,j:{erro:'Sem conexão com o servidor. Confira a internet.'}}; }
+  let j={}; try{ j=await r.json(); }catch(e){}
+  if(r.status===401) sair(true);
+  return {status:r.status,j:j};
+}
+async function anexarArquivos(lista){
+  const id=fichaId, arquivos=Array.from(lista||[]);
+  $('f-arquivo').value='';
+  if(!id||!arquivos.length) return;
+  const msg=function(t){ $('f-anexo-msg').textContent=t; };
+  let algum=false;
+  for(let i=0;i<arquivos.length;i++){
+    const f=arquivos[i];
+    if(!ANEXO_ACEITOS.test(f.name)){ await aviso('"'+f.name+'" não foi anexado: tipo de arquivo não aceito.\n\nUse PDF, imagem (JPG, PNG), planilha (XLS, XLSX, CSV) ou Word (DOC, DOCX).'); continue; }
+    if(f.size>ANEXO_MAX){ await aviso('"'+f.name+'" tem mais de 10 MB. Diminua o arquivo (ex.: salve o PDF em qualidade menor) e tente de novo.'); continue; }
+    msg('Enviando '+(arquivos.length>1?(i+1)+' de '+arquivos.length+': ':'')+f.name+'…');
+    const r=await enviarArquivo(id,f);
+    if(!eu) return;
+    if(r.status!==200){ await aviso('"'+f.name+'" não foi anexado: '+(r.j.erro||'erro ao enviar.')); continue; }
+    algum=true;
+    const o=(dados.orcamentos||[]).find(function(x){ return x.id===id; });
+    if(o) o.anexos=r.j.anexos||[];
+    if(fichaId===id) mostrarAnexosFicha();
+  }
+  msg(ANEXO_DICA);
+  // O banco mudou de versão: busca de novo, para a próxima gravação não dar conflito à toa.
+  if(algum && await carregar()){ render(); if(fichaId===id) mostrarAnexosFicha(); }
+}
+async function abrirAnexo(anexoId,modo){
+  const o=ativos().find(function(x){ return x.id===fichaId; });
+  const a=o&&(o.anexos||[]).find(function(x){ return x.id===anexoId; }); if(!a) return;
+  const r=await api('anexo-link','POST',{orcamentoId:o.id,anexoId:anexoId,modo:modo});
+  if(r.status!==200||!r.j.abrir){ aviso(r.j.erro||'Não consegui abrir o anexo.'); return; }
+  if(modo==='baixar'){ baixarPeloEndereco(r.j.abrir); return; }
+  mostrarNoVisor(a,r.j.abrir,function(){ abrirAnexo(anexoId,'baixar'); });
+}
+async function apagarAnexo(anexoId){
+  const id=fichaId, o=ativos().find(function(x){ return x.id===id; });
+  const a=o&&(o.anexos||[]).find(function(x){ return x.id===anexoId; }); if(!a) return;
+  if(!(await confirmar('Apagar o anexo "'+a.nome+'"?\n\nO arquivo sai do sistema e não dá para recuperar.','Apagar anexo','Apagar'))) return;
+  const r=await api('anexo-apagar','POST',{orcamentoId:id,anexoId:anexoId});
+  if(r.status!==200){ aviso(r.j.erro||'Não consegui apagar.'); return; }
+  o.anexos=r.j.anexos||[];
+  if(fichaId===id) mostrarAnexosFicha();
+  if(await carregar()){ render(); if(fichaId===id) mostrarAnexosFicha(); }
 }
 
 // ---------- lista ----------
@@ -491,7 +638,8 @@ function htmlLista(){
   const soma=l.reduce(function(s,o){return s+(Number(o.valor)||0);},0);
   return barraFiltros(true)+'<div class="tabela-caixa"><table><thead><tr><th>Data</th><th>Cliente</th><th>Produto</th><th>Marca</th><th>Profissional</th><th>Vendedor</th>'+(nivel()>=NIVEL.gerente?'<th>Responsável</th>':'')+'<th>Etapa</th><th class="num">Valor</th><th>Prazo</th><th>Situação</th></tr></thead><tbody>'+
     (l.length?l.map(function(o){
-      return '<tr class="clic" onclick="abrirFicha(\''+esc(o.id)+'\')"><td>'+(o.dataOrcamento?dataBR(o.dataOrcamento):'<span class="etq etq-semdata">sem data</span>')+'</td><td>'+esc(o.cliente)+'</td><td>'+esc(o.produto)+'</td><td>'+esc(o.marca)+'</td><td>'+esc(o.profissional)+'</td><td>'+esc(o.vendedor)+'</td>'+(nivel()>=NIVEL.gerente?'<td>'+(o.dono?esc(nomeDoDono(o.dono)):'<i class="dica">sem responsável</i>')+'</td>':'')+'<td>'+esc(etapa(o.etapa).nome)+'</td><td class="num">'+moeda(o.valor)+'</td><td>'+esc(o.prazo)+'</td><td>'+esc(o.situacao)+'</td></tr>';
+      const t=temperatura(o.temperatura);
+      return '<tr class="clic" onclick="abrirFicha(\''+esc(o.id)+'\')"><td>'+(o.dataOrcamento?dataBR(o.dataOrcamento):'<span class="etq etq-semdata">sem data</span>')+'</td><td>'+(t?'<span title="'+t.nome+'">'+t.icone+'</span> ':'')+esc(o.cliente)+'</td><td>'+esc(o.produto)+'</td><td>'+esc(o.marca)+'</td><td>'+esc(o.profissional)+'</td><td>'+esc(o.vendedor)+'</td>'+(nivel()>=NIVEL.gerente?'<td>'+(o.dono?esc(nomeDoDono(o.dono)):'<i class="dica">sem responsável</i>')+'</td>':'')+'<td>'+esc(etapa(o.etapa).nome)+'</td><td class="num">'+moeda(o.valor)+'</td><td>'+esc(o.prazo)+'</td><td>'+esc(o.situacao)+'</td></tr>';
     }).join(''):'<tr><td colspan="11" class="vazio">Nenhum orçamento com esses filtros.</td></tr>')+
     '</tbody><tfoot><tr><td colspan="'+(nivel()>=NIVEL.gerente?8:7)+'">'+l.length+' orçamento(s)</td><td class="num">'+moeda(soma)+'</td><td colspan="2"></td></tr></tfoot></table></div>';
 }
@@ -652,7 +800,7 @@ function abrirFicha(id){
   p('f-data',x.dataOrcamento); p('f-etapa',x.etapa||'proposta'); p('f-cliente',x.cliente); p('f-telefone',x.telefone);
   p('f-produto',x.produto); p('f-marca',x.marca); p('f-valor',valorCampo(x.valor)); p('f-vendedor',x.vendedor);
   p('f-profissional',x.profissional); p('f-prazo',x.prazo); p('f-cidade',x.cidade); p('f-uf',x.uf);
-  p('f-situacao',x.situacao); p('f-motivo',x.motivoPerda); p('f-nota','');
+  p('f-situacao',x.situacao); p('f-motivo',x.motivoPerda); p('f-nota',''); p('f-temp',temperatura(x.temperatura)?x.temperatura:'');
   // Responsável: só admin e gerente escolhem (o funcionário é sempre ele mesmo).
   const ger=nivel()>=NIVEL.gerente;
   $('fg-dono').classList.toggle('oculto',!ger);
@@ -674,6 +822,8 @@ function abrirFicha(id){
   $('f-excluir').classList.toggle('oculto',!(o&&nivel()>=NIVEL.gerente));
   $('f-enviar-dal').classList.toggle('oculto',!(o&&nivel()>=NIVEL.gerente));
   if(o&&o.enviadoDal) $('f-quem').textContent+=' · Enviado para a Daluminium em '+dataBR(o.enviadoDal.em)+' por '+o.enviadoDal.por+'.';
+  $('f-anexo-msg').textContent=ANEXO_DICA;
+  mostrarAnexosFicha();
   $('ficha').classList.add('on');
   setTimeout(function(){ $('f-cliente').focus(); },50);
 }
@@ -723,7 +873,8 @@ async function salvarFicha(){
   const v=function(id){ return $(id).value.trim(); };
   const f={dataOrcamento:v('f-data'),etapa:v('f-etapa'),cliente:v('f-cliente'),telefone:v('f-telefone'),produto:v('f-produto'),
     marca:v('f-marca'),valor:lerValor(v('f-valor')),vendedor:v('f-vendedor'),profissional:v('f-profissional'),prazo:v('f-prazo'),
-    cidade:v('f-cidade'),uf:v('f-uf').toUpperCase(),situacao:v('f-situacao'),motivoPerda:etapa(v('f-etapa')).tipo==='perdido'?v('f-motivo'):''};
+    cidade:v('f-cidade'),uf:v('f-uf').toUpperCase(),situacao:v('f-situacao'),motivoPerda:etapa(v('f-etapa')).tipo==='perdido'?v('f-motivo'):'',
+    temperatura:temperatura(v('f-temp'))?v('f-temp'):''};
   if(nivel()>=NIVEL.gerente) f.dono=$('f-dono').value;
   if(!f.cliente){ aviso('Preencha o nome do cliente.').then(function(){ $('f-cliente').focus(); }); return; }
   if(f.dataOrcamento && f.dataOrcamento>new Date().toISOString().slice(0,10)){ aviso('A data do orçamento está no futuro. Confira.'); return; }
@@ -940,6 +1091,7 @@ document.addEventListener('visibilitychange',function(){ if(document.visibilityS
 // ---------- início ----------
 document.addEventListener('keydown',function(e){
   if(e.key==='Enter' && !$('tela-login').classList.contains('oculto')) entrar();
+  if(e.key==='Escape' && $('menu-temp')){ fecharMenuTemp(); return; }
   if(e.key==='Escape' && $('visor-anexo').classList.contains('on')){ fecharVisor(); return; }
   if(e.key==='Escape' && $('ficha').classList.contains('on')) fecharFicha();
 });
