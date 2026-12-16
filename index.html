@@ -115,6 +115,17 @@ h2{font-size:16px;margin:18px 0 10px}
 .oculto{display:none!important}
 @media (max-width:640px){.grade{grid-template-columns:1fr}.fg.l2{grid-column:span 1}.topo .quem span{display:none}}
 .timbre{display:none}
+/* Relatório (16/12/2026): blocos por etapa, como no CRM da Daluminium */
+.rel-grupo{margin-bottom:12px}
+.rel-etapa{background:#3B2320;color:#fff;padding:8px 12px;border-radius:var(--raio) var(--raio) 0 0;font-size:13px}
+.rel-tab{border-radius:0 0 var(--raio) var(--raio)}
+.rel-tab th{background:#4A2E2A;color:#fff}
+.rel-etapa,.rel-tab th{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.bola{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.sub{font-size:11px;color:var(--cinza);font-style:italic;padding-left:15px}
+.parado{color:var(--vermelho)}
+.pilula{display:inline-block;font-size:11px;padding:1px 8px;border-radius:10px;background:#EFE8F5;color:#5B3F7A}
+.chip-periodo{font-size:12px;color:var(--verde);border:1px solid var(--verde);border-radius:12px;padding:4px 10px;background:var(--verde-cl)}
 @media print{.topo,.abas,.barra,.faixa-teste,.aviso{display:none!important}body{background:#fff;font-size:12px}.cartao,.tabela-caixa{box-shadow:none}
 .conteudo{padding:0 0 0 22px;border-left:1.5px solid var(--vinho);max-width:none}
 .timbre{display:flex;justify-content:space-between;align-items:flex-end;margin:0 0 18px -22px;padding:0 0 12px 22px;border-bottom:1px solid var(--areia)}
@@ -172,7 +183,8 @@ th{position:static}h2{break-after:avoid}tr{break-inside:avoid}
         <div class="fg"><label for="f-etapa">Etapa</label><select id="f-etapa" onchange="mostrarMotivo()"></select></div>
         <div class="fg"><label for="f-temp">Temperatura</label><select id="f-temp">
           <option value="">— sem marcação —</option><option value="frio">❄️ Frio</option><option value="morno">⛅ Morno</option><option value="quente">🔥 Quente</option><option value="fervendo">🔥🔥 Fervendo</option></select></div>
-        <div class="fg"></div>
+        <div class="fg"><label for="f-impedimento">Impedimento</label><select id="f-impedimento" onchange="mostrarMotivo()"></select>
+          <span class="dica">Obrigatório em Proposta e Negociação ("Nenhum" vale).</span></div>
         <div class="fg"><label for="f-cliente">Cliente *</label><input id="f-cliente" maxlength="120"></div>
         <div class="fg"><label for="f-telefone">Telefone</label><div style="display:flex;gap:6px"><input id="f-telefone" maxlength="40" inputmode="tel"><button type="button" class="btn" onclick="mandarWhatsApp($('f-telefone').value,$('f-cliente').value)">WhatsApp</button></div></div>
         <div class="fg"><label for="f-produto">Produto</label><input id="f-produto" maxlength="120" list="dl-produtos"></div>
@@ -186,6 +198,7 @@ th{position:static}h2{break-after:avoid}tr{break-inside:avoid}
         <div class="fg"><label for="f-cidade">Município</label><input id="f-cidade" maxlength="60"></div>
         <div class="fg"><label for="f-uf">UF</label><input id="f-uf" maxlength="2" style="text-transform:uppercase"></div>
         <div class="fg l2"><label for="f-situacao">Situação / próximo passo</label><input id="f-situacao" maxlength="160" placeholder="ex.: Aguardando devolutiva"></div>
+        <div class="fg l2 oculto" id="fg-imp-outro"><label for="f-imp-outro">Qual impedimento?</label><input id="f-imp-outro" maxlength="60" placeholder="ex.: licitação"></div>
         <div class="fg l2 oculto" id="fg-motivo"><label for="f-motivo">Motivo da perda</label><input id="f-motivo" maxlength="160"></div>
         <div class="fg l2"><label for="f-nota">Anotar contato</label><textarea id="f-nota" maxlength="1000" placeholder="O que foi conversado (fica no histórico, com data e nome)"></textarea></div>
       </div>
@@ -321,6 +334,73 @@ const TEMPERATURAS=[
   {id:'fervendo',nome:'Fervendo',icone:'🔥🔥',cor:'#C0141B'}
 ];
 function temperatura(id){ return TEMPERATURAS.find(function(t){ return t.id===id; })||null; }
+// Impedimento (16/12/2026, igual ao CRM da Daluminium + "Concorrência" e "Outros").
+// Lista fixa; "Outros" pede um texto curto (impedimentoOutro). Campo opcional no JSON.
+const IMPEDIMENTOS=[
+  {id:'preco',        nome:'Preço / desconto'},
+  {id:'prazo',        nome:'Prazo de entrega'},
+  {id:'infotecnica',  nome:'Falta informação técnica'},
+  {id:'concorrencia', nome:'Concorrência'},
+  {id:'semresposta',  nome:'Cliente sem resposta'},
+  {id:'aguardando',   nome:'Aguardando cliente'},
+  {id:'outros',       nome:'Outros'},
+  {id:'nenhum',       nome:'Nenhum'}
+];
+function impedimentoDe(id){ return IMPEDIMENTOS.find(function(x){ return x.id===id; })||null; }
+function textoDoImpedimento(o){
+  const i=impedimentoDe(o&&o.impedimento); if(!i) return '';
+  return (i.id==='outros'&&o.impedimentoOutro)?'Outros: '+o.impedimentoOutro:i.nome;
+}
+// Marcas escritas de jeitos diferentes ("ARKOS", "Arkos") contam juntas no
+// relatório, com o nome oficial. Só muda a exibição; o que foi gravado fica igual.
+const MARCAS_OFICIAIS=[
+  {nome:'Arkos Brasil',    chaves:['arkos']},
+  {nome:'Pormade',         chaves:['pormade']},
+  {nome:'Formento',        chaves:['formento']},
+  {nome:'OspeFloor',       chaves:['ospefloor','ospe']},
+  {nome:'ProjetoAlumínio', chaves:['projetoaluminio']},
+  {nome:'ESAF',            chaves:['esaf']}
+];
+function chaveDaMarca(t){
+  const k=String(t||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');
+  if(!k) return '';
+  const of=MARCAS_OFICIAIS.find(function(m){ return m.chaves.some(function(c){ return k.indexOf(c)===0; }); });
+  return of?'#'+of.nome:k;
+}
+// Para cada marca: o nome que aparece (oficial ou a grafia mais usada) e as grafias juntadas.
+function mapaDasMarcas(lista){
+  const m={};
+  lista.forEach(function(o){
+    const k=chaveDaMarca(o.marca); if(!k) return;
+    const g=String(o.marca).trim();
+    m[k]=m[k]||{grafias:{}}; m[k].grafias[g]=(m[k].grafias[g]||0)+1;
+  });
+  Object.keys(m).forEach(function(k){
+    const gs=Object.keys(m[k].grafias).sort(function(a,b){ return m[k].grafias[b]-m[k].grafias[a]||a.localeCompare(b); });
+    m[k].nome=k.charAt(0)==='#'?k.slice(1):gs[0];
+    m[k].juntou=gs.filter(function(g){ return g!==m[k].nome; });
+  });
+  return m;
+}
+// Datas no fuso de Porto Velho ('AAAA-MM-DD'). Data sem hora fica como está.
+function diaPV(iso){
+  const s=String(iso||''); if(/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+  const d=new Date(s); return isNaN(d)?'':d.toLocaleDateString('sv-SE',{timeZone:'America/Porto_Velho'});
+}
+function hojePV(){ return diaPV(new Date().toISOString()); }
+function somaDias(dia,n){ const d=new Date(dia+'T12:00:00Z'); d.setUTCDate(d.getUTCDate()+n); return d.toISOString().slice(0,10); }
+// Período do relatório (mesmas opções do CRM da Daluminium). de/ate vazios = sem limite.
+const PERIODOS=[['mes','Este mês'],['mespassado','Mês passado'],['90','Últimos 90 dias'],['ano','Este ano'],['tudo','Tudo'],['pers','Escolher datas…']];
+function periodoDe(c){
+  const hoje=hojePV(), mes=hoje.slice(0,7);
+  if(c.periodo==='mes') return {de:mes+'-01',ate:hoje};
+  if(c.periodo==='mespassado'){ const fim=somaDias(mes+'-01',-1); return {de:fim.slice(0,7)+'-01',ate:fim}; }
+  if(c.periodo==='90') return {de:somaDias(hoje,-89),ate:hoje};
+  if(c.periodo==='ano') return {de:hoje.slice(0,4)+'-01-01',ate:hoje};
+  if(c.periodo==='tudo') return {de:'',ate:''};
+  return {de:c.de||'',ate:c.ate||''};
+}
+function diasDesde(dia,hoje){ return Math.max(0,Math.round((Date.parse(hoje)-Date.parse(dia))/864e5)); }
 
 // ---------- janelas do sistema (nunca a caixa do navegador) ----------
 function janela(titulo,texto,comCancelar,rotuloSim){
@@ -738,55 +818,171 @@ async function acompanharDal(){
 }
 
 // ---------- relatório mês a mês ----------
+// Logo do timbre do relatório (a mesma de antes).
+const LOGO_RELATORIO='data:image/svg+xml;base64,PHN2ZyBpZD0iTGF5ZXJfMSIgZGF0YS1uYW1lPSJMYXllciAxIiB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAwIDI1MCI+CiAgPGRlZnM+CiAgICA8c3R5bGU+CiAgICAgIC5jbHMtMSB7CiAgICAgICAgZmlsbDogIzgyM2EzNTsKICAgICAgfQogICAgPC9zdHlsZT4KICA8L2RlZnM+CiAgPGc+CiAgICA8cGF0aCBjbGFzcz0iY2xzLTEiIGQ9Ik0xODcuMDUsMTQwLjY3Yy41OCw0LjkyLDUuNzEsOC4xNSwxMi4zMyw4LjE1czExLjIxLTMuMTksMTEuMjEtNy41N2MwLTMuODktMi44Ni02LjA0LTEwLjA1LTcuNjVsLTcuNzgtMS43Yy0xMS4wMS0yLjM2LTE2LjQzLTcuOTQtMTYuNDMtMTYuNjgsMC0xMS4wMSw5LjUyLTE4LjI5LDIyLjg0LTE4LjI5czIyLjYzLDcuMTYsMjIuODQsMTcuOTZoLTExLjcxYy0uNDEtNS4wNS00Ljg0LTguMTEtMTEuMDktOC4xMXMtMTAuMywyLjk0LTEwLjMsNy4zN2MwLDMuNjgsMi45LDUuNzUsOS43Nyw3LjMybDcuMjQsMS41M2MxMS45NiwyLjU3LDE3LjE3LDcuNywxNy4xNywxNi44LDAsMTEuNTktOS4zOSwxOC45MS0yNC4yMSwxOC45MXMtMjMuNS02LjgzLTIzLjg4LTE4LjA0aDEyLjA0WiIvPgogICAgPHBhdGggY2xhc3M9ImNscy0xIiBkPSJNMjI1LjU1LDEzNS40NmMwLTE0LjM2LDguNjktMjMuMDksMjEuOTctMjMuMDlzMjEuOTcsOC42OSwyMS45NywyMy4wOS04LjU3LDIzLjE3LTIxLjk3LDIzLjE3LTIxLjk3LTguNjEtMjEuOTctMjMuMTdabTMxLjY1LC4wNGMwLTguODEtMy44MS0xMy45LTkuNjgtMTMuOXMtOS43Miw1LjA5LTkuNzIsMTMuOSwzLjc3LDEzLjksOS43MiwxMy45LDkuNjgtNS4wMSw5LjY4LTEzLjlaIi8+CiAgICA8cGF0aCBjbGFzcz0iY2xzLTEiIGQ9Ik0yNzMuNDQsOTcuOTdoMTIuMDh2NTkuNzFoLTEyLjA4di01OS43MVoiLz4KICAgIDxwYXRoIGNsYXNzPSJjbHMtMSIgZD0iTTMzMi4wOSwxNTcuNjhoLTExLjY3di03Ljk5aC0uMjVjLTIuMTksNS41OS02LjU4LDguODEtMTMuMjgsOC44MS05LjYsMC0xNS45Ny02LjI1LTE1Ljk3LTE2LjU5di0yOC41OWgxMi4wOHYyNi4wN2MwLDUuOTIsMi45NCw5LjA2LDguMjgsOS4wNnM4LjczLTMuODUsOC43My05Ljcydi0yNS40MWgxMi4wOHY0NC4zNloiLz4KICAgIDxwYXRoIGNsYXNzPSJjbHMtMSIgZD0iTTM1Mi43MSwxMDMuMXYxMC4yMmg4LjE5djkuMWgtOC4xOXYyMS4yM2MwLDMuMzksMS42Niw1LjAxLDUuMjEsNS4wMSwxLjA4LDAsMi4xOS0uMDgsMi45NC0uMjF2OC45Yy0xLjI0LC4yOS0zLjMxLC41LTUuNzUsLjUtMTAuNDMsMC0xNC40OC0zLjQ4LTE0LjQ4LTEyLjEydi0yMy4zaC02LjI1di05LjFoNi4yNXYtMTAuMjJoMTIuMDhaIi8+CiAgICA8cGF0aCBjbGFzcz0iY2xzLTEiIGQ9Ik0zNjQuNzcsMTAyLjE5YzAtMy41MiwyLjgxLTYuMjUsNi40NS02LjI1czYuNDYsMi43Myw2LjQ2LDYuMjUtMi44MSw2LjI1LTYuNDYsNi4yNS02LjQ1LTIuNzctNi40NS02LjI1Wm0uNDEsMTEuMTNoMTIuMDh2NDQuMzZoLTEyLjA4di00NC4zNloiLz4KICAgIDxwYXRoIGNsYXNzPSJjbHMtMSIgZD0iTTM4MS4xNCwxMzUuNDZjMC0xNC4zNiw4LjY5LTIzLjA5LDIxLjk3LTIzLjA5czIxLjk3LDguNjksMjEuOTcsMjMuMDktOC41NywyMy4xNy0yMS45NywyMy4xNy0yMS45Ny04LjYxLTIxLjk3LTIzLjE3Wm0zMS42NSwuMDRjMC04LjgxLTMuODEtMTMuOS05LjY4LTEzLjlzLTkuNzIsNS4wOS05LjcyLDEzLjksMy43NywxMy45LDkuNzIsMTMuOSw5LjY4LTUuMDEsOS42OC0xMy45WiIvPgogIDwvZz4KICA8Zz4KICAgIDxwYXRoIGNsYXNzPSJjbHMtMSIgZD0iTTQzOC4zMSwxNTcuNjhoLTcuNDV2LTU5LjcxaDIyLjM5YzExLjUsMCwxOS4wMyw3LjAzLDE5LjAzLDE3Ljc5LDAsOC4zMi00LjUxLDE0Ljc3LTEyLDE3LjEzbDEzLjgyLDI0Ljc5aC04LjczbC0xMi43OS0yMy42M2gtMTQuMjh2MjMuNjNabTAtMzAuMjFoMTQuMjhjNy42NiwwLDEyLTQuMTQsMTItMTEuNDZzLTQuNjMtMTEuNDItMTIuMzMtMTEuNDJoLTEzLjk0djIyLjg4WiIvPgogICAgPHBhdGggY2xhc3M9ImNscy0xIiBkPSJNNTEzLjU5LDE0NS4zNWMtMS4yNCw3LjUzLTguNTIsMTMuMDgtMTcuOTIsMTMuMDgtMTIuMzMsMC0xOS44Mi04LjU3LTE5LjgyLTIyLjFzNy42MS0yMi40MywxOS40OS0yMi40MywxOC43OSw4LjQ0LDE4Ljc5LDIxLjQ4djIuNzNoLTMwLjg3di40MWMwLDguMjMsNC44NCwxMy42NSwxMi41OCwxMy42NSw1LjQ2LDAsOS40OC0yLjc3LDEwLjY4LTYuODNoNy4wOFptLTMwLjI5LTEyLjg3aDIzLjM4Yy0uMTctNy4yLTQuNjgtMTIuMzMtMTEuNDYtMTIuMzNzLTExLjQ2LDUuMTctMTEuOTIsMTIuMzNaIi8+CiAgICA8cGF0aCBjbGFzcz0iY2xzLTEiIGQ9Ik01NTguMTMsMTM2LjE2YzAsMTMuNDktNy40MSwyMi4yNi0xOC4yNSwyMi4yNi02LjE3LDAtMTEuMTMtMy4wMi0xMy43LTcuNzRoLS4xN3YyMS4zNWgtNy4ydi01Ny4zOWg2LjgzdjcuMjhoLjE3YzIuNjUtNC44NCw3LjY1LTguMDMsMTMuOS04LjAzLDEwLjk3LDAsMTguNDEsOC43NywxOC40MSwyMi4yNlptLTcuMzcsMGMwLTkuNzItNC44LTE1LjkzLTEyLjQ2LTE1Ljkzcy0xMi4zMyw2LjM3LTEyLjMzLDE1LjkzLDQuOTcsMTUuOTMsMTIuMzMsMTUuOTMsMTIuNDYtNi4xNywxMi40Ni0xNS45M1oiLz4KICAgIDxwYXRoIGNsYXNzPSJjbHMtMSIgZD0iTTU2Mi44MiwxMTQuNjVoNi43OXY3LjAzaC4xN2MxLjQxLTQuNzYsNS4zOC03Ljc4LDEwLjQzLTcuNzgsMS4yNCwwLDIuMzIsLjIxLDIuOSwuMjl2Ni45OWMtLjU4LS4yMS0yLjExLS40MS0zLjg1LS40MS01LjU5LDAtOS4yMyw0LjAxLTkuMjMsMTAuMXYyNi44MWgtNy4ydi00My4wM1oiLz4KICAgIDxwYXRoIGNsYXNzPSJjbHMtMSIgZD0iTTYxOS45NSwxNDUuMzVjLTEuMjQsNy41My04LjUyLDEzLjA4LTE3LjkyLDEzLjA4LTEyLjMzLDAtMTkuODItOC41Ny0xOS44Mi0yMi4xczcuNjEtMjIuNDMsMTkuNDktMjIuNDMsMTguNzksOC40NCwxOC43OSwyMS40OHYyLjczaC0zMC44N3YuNDFjMCw4LjIzLDQuODQsMTMuNjUsMTIuNTgsMTMuNjUsNS40NiwwLDkuNDgtMi43NywxMC42OC02LjgzaDcuMDhabS0zMC4yOS0xMi44N2gyMy4zOGMtLjE3LTcuMi00LjY4LTEyLjMzLTExLjQ2LTEyLjMzcy0xMS40Niw1LjE3LTExLjkyLDEyLjMzWiIvPgogICAgPHBhdGggY2xhc3M9ImNscy0xIiBkPSJNNjQwLjQ4LDExMy45YzguOSwwLDE1LjQzLDUuMywxNS43NywxMi41OGgtNi44N2MtLjUtNC4xNC0zLjg1LTYuNy05LjE0LTYuN3MtOC43MywyLjYxLTguNzMsNi4zN2MwLDIuOTgsMi4yOCw0Ljk3LDcuMTYsNi4yMWw2LjY2LDEuNjFjOC42OSwyLjE5LDExLjgzLDUuMzQsMTEuODMsMTEuNjcsMCw3LjQ5LTcuMDgsMTIuNzktMTcuMTMsMTIuNzktOS40MywwLTE2LjAxLTUuMTMtMTYuNzYtMTIuNzRoNy4yYy43OSw0LjQ3LDQuMTgsNi44NywxMC4wMSw2Ljg3czkuNDMtMi40OCw5LjQzLTYuMzdjMC0zLjA2LTEuNzgtNC43Mi02LjYyLTZsLTcuNTctMS45NGMtNy41Ny0xLjk1LTExLjMtNS44My0xMS4zLTExLjcxLDAtNy4zNyw2LjU4LTEyLjYyLDE2LjA1LTEyLjYyWiIvPgogICAgPHBhdGggY2xhc3M9ImNscy0xIiBkPSJNNjk3LjY5LDE0NS4zNWMtMS4yNCw3LjUzLTguNTIsMTMuMDgtMTcuOTIsMTMuMDgtMTIuMzMsMC0xOS44Mi04LjU3LTE5LjgyLTIyLjFzNy42MS0yMi40MywxOS40OS0yMi40MywxOC43OSw4LjQ0LDE4Ljc5LDIxLjQ4djIuNzNoLTMwLjg3di40MWMwLDguMjMsNC44NCwxMy42NSwxMi41OCwxMy42NSw1LjQ2LDAsOS40OC0yLjc3LDEwLjY4LTYuODNoNy4wOFptLTMwLjI5LTEyLjg3aDIzLjM4Yy0uMTctNy4yLTQuNjgtMTIuMzMtMTEuNDYtMTIuMzNzLTExLjQ2LDUuMTctMTEuOTIsMTIuMzNaIi8+CiAgICA8cGF0aCBjbGFzcz0iY2xzLTEiIGQ9Ik03MDIuOTIsMTE0LjY1aDYuNzl2Ni44N2guMTdjMi40LTQuNjMsNi45OS03LjYxLDEzLjY2LTcuNjEsOS40MywwLDE0LjksNi4wOCwxNC45LDE1Ljg1djI3LjkzaC03LjJ2LTI2LjY1YzAtNi45NS0zLjI3LTEwLjc2LTkuODktMTAuNzZzLTExLjIxLDQuOC0xMS4yMSwxMi4wOHYyNS4zMmgtNy4ydi00My4wM1oiLz4KICAgIDxwYXRoIGNsYXNzPSJjbHMtMSIgZD0iTTc1NC41MywxMDQuMjZ2MTAuMzloOC4zNnY1LjkyaC04LjM2djI1LjU3YzAsMy45MywxLjY2LDUuNzEsNS4zNCw1LjcxLC44MywwLDIuNDgtLjEyLDIuOTgtLjIxdjYuMDRjLS44NywuMjEtMi44NiwuMzMtNC41NSwuMzMtNy45LDAtMTAuOTctMy4yMy0xMC45Ny0xMS41di0yNS45NGgtNi40MXYtNS45Mmg2LjQxdi0xMC4zOWg3LjJaIi8+CiAgICA8cGF0aCBjbGFzcz0iY2xzLTEiIGQ9Ik03NjUuNDMsMTQ1LjUxYzAtNy4zNyw1LjY3LTEyLDE1LjYtMTIuNThsMTIuMzMtLjd2LTMuNmMwLTUuMjYtMy40OC04LjQtOS40My04LjQtNS41NCwwLTkuMDIsMi42MS05LjkzLDYuODNoLTYuOTVjLjUtNy40NSw2Ljg3LTEzLjE2LDE3LjA1LTEzLjE2czE2LjQ3LDUuNDYsMTYuNDcsMTQuMDN2MjkuNzVoLTYuODN2LTcuNDFoLS4xN2MtMi41Nyw0LjkyLTguMDMsOC4xNS0xMy44Miw4LjE1LTguNTcsMC0xNC4zMi01LjE3LTE0LjMyLTEyLjkxWm0yNy45My00LjE4di0zLjUybC0xMS41LC43Yy01Ljc5LC4zNy05LjEsMi45NC05LjEsNi45OXMzLjQzLDYuNzksOC42MSw2Ljc5YzYuNzksMCwxMi00Ljc2LDEyLTEwLjk3WiIvPgogICAgPHBhdGggY2xhc3M9ImNscy0xIiBkPSJNODQyLjk5LDE0My44MmMtLjk5LDcuNjYtNi44NywxMy4zMi0xNS4xLDE0LjRsLTIuMDcsNC44NGM1LjM4LC4wOCw4Ljg2LDIuNCw4Ljg2LDYuNjIsMCw0LjcyLTQuMyw3LjI4LTkuNjgsNy4zNy0yLjQsLjA0LTUuMTMtLjI1LTYuMjEtLjU4di00LjIyYy45MSwuMjEsMy40MywuNSw1LjE3LC41LDMuNDMsMCw1LjI1LTEuMDgsNS4yNS0yLjk4cy0xLjgyLTIuNjUtNi4wNC0yLjY1aC0yLjl2LTIuODZsMi4zNi01Ljk2Yy0xMC42My0uOTktMTcuNTktOS4xOS0xNy41OS0yMi4xNHM3LjktMjIuMjYsMTkuNzgtMjIuMjZjMTAuNzYsMCwxNy4xNyw3LjEyLDE4LjA4LDE0Ljg2aC03LjAzYy0xLjAzLTQuNjgtNC42OC04LjUyLTExLjAxLTguNTItNy40NSwwLTEyLjUsNi4xNy0xMi41LDE1LjkzczUuMTMsMTUuOTMsMTIuNTgsMTUuOTNjNS44OCwwLDkuNzItMy4xLDEwLjk3LTguMjhoNy4wOFoiLz4KICAgIDxwYXRoIGNsYXNzPSJjbHMtMSIgZD0iTTg0NC45NSwxMzYuMTZjMC0xMy43NCw4LjAzLTIyLjI2LDE5Ljk0LTIyLjI2czE5LjksOC41MiwxOS45LDIyLjI2LTguMDMsMjIuMjYtMTkuOSwyMi4yNi0xOS45NC04LjU3LTE5Ljk0LTIyLjI2Wm0xNC43My0zNC4zNGMtMS45LDAtMy4xLDIuMDMtMi45NCw1Ljg4aC00Ljg4YzAtNi43OSwzLjE0LTEwLjU1LDcuODYtMTAuNTUsNS44MywwLDcuNyw2LjI5LDEwLjgsNi4yOSwxLjc0LDAsMi44Ni0xLjk0LDIuODYtNS45Mmg0Ljg4YzAsNi42Mi0zLjI3LDEwLjU5LTcuNzgsMTAuNTktNS40NiwwLTcuNTMtNi4yOS0xMC44LTYuMjlabTE3Ljc5LDM0LjM0YzAtMTAuMTQtNC45Ny0xNS45My0xMi41OC0xNS45M3MtMTIuNjIsNS43OS0xMi42MiwxNS45Myw1LjAxLDE1LjkzLDEyLjYyLDE1LjkzLDEyLjU4LTUuNzksMTIuNTgtMTUuOTNaIi8+CiAgICA8cGF0aCBjbGFzcz0iY2xzLTEiIGQ9Ik05MjUuMTIsMTQ1LjM1Yy0xLjI0LDcuNTMtOC41MiwxMy4wOC0xNy45MiwxMy4wOC0xMi4zMywwLTE5LjgyLTguNTctMTkuODItMjIuMXM3LjYxLTIyLjQzLDE5LjQ5LTIyLjQzLDE4Ljc5LDguNDQsMTguNzksMjEuNDh2Mi43M2gtMzAuODd2LjQxYzAsOC4yMyw0Ljg0LDEzLjY1LDEyLjU4LDEzLjY1LDUuNDYsMCw5LjQ4LTIuNzcsMTAuNjgtNi44M2g3LjA4Wm0tMzAuMjktMTIuODdoMjMuMzhjLS4xNy03LjItNC42OC0xMi4zMy0xMS40Ni0xMi4zM3MtMTEuNDYsNS4xNy0xMS45MiwxMi4zM1oiLz4KICAgIDxwYXRoIGNsYXNzPSJjbHMtMSIgZD0iTTk0NS42NiwxMTMuOWM4LjksMCwxNS40Myw1LjMsMTUuNzcsMTIuNThoLTYuODdjLS41LTQuMTQtMy44NS02LjctOS4xNC02LjdzLTguNzMsMi42MS04LjczLDYuMzdjMCwyLjk4LDIuMjgsNC45Nyw3LjE2LDYuMjFsNi42NiwxLjYxYzguNjksMi4xOSwxMS44Myw1LjM0LDExLjgzLDExLjY3LDAsNy40OS03LjA4LDEyLjc5LTE3LjEzLDEyLjc5LTkuNDMsMC0xNi4wMS01LjEzLTE2Ljc2LTEyLjc0aDcuMmMuNzksNC40Nyw0LjE4LDYuODcsMTAuMDEsNi44N3M5LjQzLTIuNDgsOS40My02LjM3YzAtMy4wNi0xLjc4LTQuNzItNi42Mi02bC03LjU3LTEuOTRjLTcuNTctMS45NS0xMS4zLTUuODMtMTEuMy0xMS43MSwwLTcuMzcsNi41OC0xMi42MiwxNi4wNS0xMi42MloiLz4KICA8L2c+CiAgPGc+CiAgICA8cGF0aCBjbGFzcz0iY2xzLTEiIGQ9Ik03Ny40NSwxMDEuMDdsNy4wMiwzNy4xN2MuNTgsMy4wNywuMTMsNS40LTEuNTcsNy4wNmwtMTguOTgsMTguNDhjLS42OCwuNjYtMS43NywuODQtMi40NSwuNDItLjkyLS41Ni0xLjYyLTEuNzktMS44OS0zLjIybC03LjU1LTM5Ljc2Yy0uOTctNS4wOS0uMzYtMTAuNzUsMi42OS0xMy43Mmw0Mi45NS00MS43OGMzLjE2LTMuMDcsNy4yNi0zLjUyLDExLjIyLTEuODZsMjYuOTIsMTEuMjVjMS4xNCwuNDgsMi4wMiwxLjYyLDIuMjksMy4wMnMtLjEyLDIuNzgtMS4wMiwzLjY1bC0yMi40MywyMS44MmMtMS4xMywxLjEtMi42NiwyLjEyLTQuMTksMS40OGwtMjYuOTEtMTEuMjRjLTEuNzMtLjcyLTMuMzctLjQzLTQuNjUsMS4wOC0uOTcsMS4xNC0xLjk0LDMuNDMtMS40Myw2LjE0WiIvPgogICAgPHBhdGggY2xhc3M9ImNscy0xIiBkPSJNMzguODMsMTY4LjE5bDIyLjItMjEuNjRjMS43OC0xLjczLDMuMzQtMi4wNiw1LjYzLTEuMDlsMjUuMzcsMTAuNjdjMS44NywuNzksMy41NywuNjgsNC45Ny0xLjA4LC45MS0xLjE0LDEuODctMy40OCwxLjQtNS45M2wtNy4xNy0zNy44N2MtLjQxLTIuMTctLjA4LTQuNzUsMS4xOC01Ljk4bDE5Ljc3LTE5LjI2Yy41Ny0uNTYsMS45OC0uMzcsMi42MiwuMTIsLjU3LC40MywxLjIzLDEuNzMsMS40NSwyLjkxbDcuNDQsMzkuMTljMS4wNCw1LjQ3LC42LDExLjI0LTIuNywxNC40NWwtNDIuMTYsNDEuMDRjLTMuNjUsMy41NS03Ljc3LDQuMjUtMTIuNDIsMi4yOWwtMjYuNjQtMTEuMTljLS45OC0uNDEtMS44NC0xLjgzLTIuMDQtMi45Ny0uMjYtMS40OSwuMTctMi43NiwxLjA5LTMuNjZaIi8+CiAgPC9nPgo8L3N2Zz4=';
+// ---- RELATÓRIO (16/12/2026, no modelo do CRM da Daluminium e do PDF "Relatorio CRM Solutio") ----
+// O período, a marca e o vendedor valem para TODAS as partes. Contas pela data do
+// orçamento; "Vindos da Daluminium" pela data em que foram lançados lá.
+let _rel={periodo:'ano',de:'',ate:'',marca:'',vendedor:''};
+function mudarRelatorio(campo,valor){
+  _rel[campo]=valor;
+  if(campo==='periodo' && valor==='pers' && !_rel.de){ _rel.de=hojePV().slice(0,7)+'-01'; _rel.ate=hojePV(); }
+  render();
+}
 function htmlRelatorio(){
-  const anos=anosComDados();
-  const ano=filtro.ano||anos[0];
-  const doAno=ativos().filter(function(o){ return String(o.dataOrcamento||'').slice(0,4)===ano && (!filtro.marca||o.marca===filtro.marca) && (!filtro.vendedor||o.vendedor===filtro.vendedor); });
-  const semData=ativos().filter(function(o){return !o.dataOrcamento;});
-  const linhas=MESES.map(function(m,i){
-    const mm=ano+'-'+String(i+1).padStart(2,'0');
-    const l=doAno.filter(function(o){return o.dataOrcamento.slice(0,7)===mm;});
-    const g=l.filter(function(o){return etapa(o.etapa).tipo==='ganho';});
-    const p=l.filter(function(o){return etapa(o.etapa).tipo==='perdido';});
-    const soma=function(x){return x.reduce(function(s,o){return s+(Number(o.valor)||0);},0);};
-    return {m:m,q:l.length,v:soma(l),gq:g.length,gv:soma(g),pq:p.length,pv:soma(p)};
+  const p=periodoDe(_rel), hoje=hojePV();
+  const mapa=mapaDasMarcas(ativos());
+  const nomeMarca=function(o){ const k=chaveDaMarca(o.marca); return (k&&mapa[k])?mapa[k].nome:'(sem marca)'; };
+  const noPeriodo=function(dia){ return !!dia && (!p.de||dia>=p.de) && (!p.ate||dia<=p.ate); };
+  const passaFiltro=function(o){ return (!_rel.marca||nomeMarca(o)===_rel.marca) && (!_rel.vendedor||o.vendedor===_rel.vendedor); };
+  const base=ativos().filter(passaFiltro);
+  const doPer=base.filter(function(o){ return noPeriodo(String(o.dataOrcamento||'').slice(0,10)); });
+  const semData=base.filter(function(o){ return !o.dataOrcamento; });
+  const tipo=function(o){ return etapa(o.etapa).tipo; };
+  const soma=function(l){ return l.reduce(function(s,o){ return s+(Number(o.valor)||0); },0); };
+  const conta=function(l){
+    const g=l.filter(function(o){ return tipo(o)==='ganho'; }), pd=l.filter(function(o){ return tipo(o)==='perdido'; });
+    return {q:l.length,v:soma(l),gq:g.length,gv:soma(g),pq:pd.length,pv:soma(pd)};
+  };
+  const porValor=function(a,b){ return (Number(b.valor)||0)-(Number(a.valor)||0); };
+  const valorInteiro=function(v){ return Number(v)>0?'R$ '+Math.round(Number(v)).toLocaleString('pt-BR'):'—'; };
+  const tot=conta(doPer);
+  const conv=tot.q?Math.round(tot.gq/tot.q*100)+'%':'—';
+
+  // nome do período e faixa de datas
+  const faixa=(!p.de&&!p.ate)?'todas as datas':(p.de?dataBR(p.de):'o início')+' a '+(p.ate?dataBR(p.ate):'hoje');
+  const nomePer=_rel.periodo==='pers'?faixa:((PERIODOS.find(function(x){ return x[0]===_rel.periodo; })||[0,''])[1]);
+
+  // meses do período (em "Tudo", do orçamento mais antigo até hoje)
+  const datas=doPer.map(function(o){ return String(o.dataOrcamento).slice(0,10); }).sort();
+  const ini=p.de||datas[0]||hoje;
+  const fim=p.ate||(datas.length&&datas[datas.length-1]>hoje?datas[datas.length-1]:hoje);
+  const meses=[];
+  for(let m=ini.slice(0,7),k=0; m<=fim.slice(0,7)&&k<240; k++){ meses.push(m); m=somaDias(m+'-28',5).slice(0,7); }
+  const rotMes=function(mm,i){
+    let r=MESES[Number(mm.slice(5,7))-1]+'/'+mm.slice(0,4);
+    if(i===0 && p.de && p.de.slice(8)!=='01') r+=' <span class="dica">(a partir de '+dataBR(p.de).slice(0,5)+')</span>';
+    if(i===meses.length-1 && p.ate && somaDias(p.ate,1).slice(8)!=='01') r+=' <span class="dica">(até '+dataBR(p.ate).slice(0,5)+')</span>';
+    return r;
+  };
+  const cabNum='<th class="num">Orçamentos</th><th class="num">Valor orçado</th><th class="num">Fechados</th><th class="num">Valor fechado</th><th class="num">Perdidos</th><th class="num">Valor perdido</th>';
+  const celNum=function(x){ return '<td class="num">'+x.q+'</td><td class="num">'+moeda(x.v)+'</td><td class="num">'+x.gq+'</td><td class="num">'+moeda(x.gv)+'</td><td class="num">'+x.pq+'</td><td class="num">'+moeda(x.pv)+'</td>'; };
+
+  // colunas comuns de Em andamento, Fechados e Perdidos
+  const cabNeg='<th>Cliente</th><th>Vendedor(a)</th><th class="num">Valor</th><th>Prazo previsto<br>fechamento</th><th>Última<br>atualização CRM</th><th>Impedimento</th>';
+  const celCliente=function(o,forte){
+    const t=temperatura(o.temperatura);
+    const sub=[o.marca?nomeMarca(o):'',o.produto].filter(Boolean).join(' · ');
+    const nome=esc(o.cliente||'—');
+    return '<td>'+(t?'<span class="bola" style="background:'+t.cor+'" title="'+esc(t.nome)+'"></span>':'<span class="bola"></span>')+
+      (forte?'<b>'+nome+'</b>':nome)+(sub?'<div class="sub">'+esc(sub)+'</div>':'')+'</td>';
+  };
+  // "Parado há X dias" em vermelho só em Proposta e Negociação, passando de 7 dias.
+  const ultima=function(o,alerta){
+    const d=diaPV(o.atualizadoEm||o.criadoEm); if(!d) return '—';
+    const n=diasDesde(d,hoje);
+    const t=(n===0?'hoje':'há '+n+' dia'+(n>1?'s':''))+' ('+dataBR(d).slice(0,5)+')';
+    return (alerta&&n>7)?'<span class="parado">Parado '+t+'</span>':t;
+  };
+
+  // Em andamento: um bloco por etapa em aberto, do maior para o menor valor
+  let andamento='';
+  ETAPAS.filter(function(e){ return e.tipo==='aberto'; }).forEach(function(e){
+    const l=doPer.filter(function(o){ return etapa(o.etapa).id===e.id; }).sort(porValor);
+    if(!l.length) return;
+    andamento+='<div class="rel-grupo"><div class="rel-etapa"><b>'+esc(e.nome.toUpperCase())+'</b> · '+l.length+' orçamento'+(l.length>1?'s':'')+' · '+valorInteiro(soma(l))+'</div>'+
+      '<div class="tabela-caixa rel-tab"><table><thead><tr>'+cabNeg+'</tr></thead><tbody>'+
+      l.map(function(o){
+        const imp=textoDoImpedimento(o);
+        return '<tr>'+celCliente(o,true)+'<td>'+esc(o.vendedor||'—')+'</td><td class="num"><b>'+valorInteiro(o.valor)+'</b></td><td>'+esc(o.prazo||'—')+'</td><td>'+ultima(o,true)+'</td><td>'+(imp?'<span class="pilula">'+esc(imp)+'</span>':'—')+'</td></tr>';
+      }).join('')+'</tbody></table></div></div>';
   });
-  const tot=linhas.reduce(function(t,x){ Object.keys(x).forEach(function(k){ if(k!=='m') t[k]=(t[k]||0)+x[k]; }); return t; },{});
-  const conv=function(x){ return x.q?Math.round(x.gq/x.q*100)+'%':'—'; };
-  const pega=function(campo){ const m={}; ativos().forEach(function(o){ if(o[campo]) m[o[campo]]=1; }); return Object.keys(m).sort(); };
-  const sel=function(id,rot,lista,val,semTodos){ return '<select onchange="filtro.'+id+'=this.value;render()">'+(semTodos?'':'<option value="">'+rot+'</option>')+
-    lista.map(function(x){return '<option'+(x===val?' selected':'')+'>'+esc(x)+'</option>';}).join('')+'</select>'; };
-  // por marca
-  const marcas={};
-  doAno.forEach(function(o){ const k=o.marca||'(sem marca)'; marcas[k]=marcas[k]||{q:0,v:0,gq:0,gv:0}; marcas[k].q++; marcas[k].v+=Number(o.valor)||0;
-    if(etapa(o.etapa).tipo==='ganho'){ marcas[k].gq++; marcas[k].gv+=Number(o.valor)||0; } });
-  // daluminium no ano
-  const dalAno=((dal&&dal.orcamentos)||[]).filter(function(o){return String(o.criadoEm).slice(0,4)===ano;});
-  const timbre='<div class="timbre"><img alt="Solutio Representações" src="data:image/svg+xml;base64,PHN2ZyBpZD0iTGF5ZXJfMSIgZGF0YS1uYW1lPSJMYXllciAxIiB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAwIDI1MCI+CiAgPGRlZnM+CiAgICA8c3R5bGU+CiAgICAgIC5jbHMtMSB7CiAgICAgICAgZmlsbDogIzgyM2EzNTsKICAgICAgfQogICAgPC9zdHlsZT4KICA8L2RlZnM+CiAgPGc+CiAgICA8cGF0aCBjbGFzcz0iY2xzLTEiIGQ9Ik0xODcuMDUsMTQwLjY3Yy41OCw0LjkyLDUuNzEsOC4xNSwxMi4zMyw4LjE1czExLjIxLTMuMTksMTEuMjEtNy41N2MwLTMuODktMi44Ni02LjA0LTEwLjA1LTcuNjVsLTcuNzgtMS43Yy0xMS4wMS0yLjM2LTE2LjQzLTcuOTQtMTYuNDMtMTYuNjgsMC0xMS4wMSw5LjUyLTE4LjI5LDIyLjg0LTE4LjI5czIyLjYzLDcuMTYsMjIuODQsMTcuOTZoLTExLjcxYy0uNDEtNS4wNS00Ljg0LTguMTEtMTEuMDktOC4xMXMtMTAuMywyLjk0LTEwLjMsNy4zN2MwLDMuNjgsMi45LDUuNzUsOS43Nyw3LjMybDcuMjQsMS41M2MxMS45NiwyLjU3LDE3LjE3LDcuNywxNy4xNywxNi44LDAsMTEuNTktOS4zOSwxOC45MS0yNC4yMSwxOC45MXMtMjMuNS02LjgzLTIzLjg4LTE4LjA0aDEyLjA0WiIvPgogICAgPHBhdGggY2xhc3M9ImNscy0xIiBkPSJNMjI1LjU1LDEzNS40NmMwLTE0LjM2LDguNjktMjMuMDksMjEuOTctMjMuMDlzMjEuOTcsOC42OSwyMS45NywyMy4wOS04LjU3LDIzLjE3LTIxLjk3LDIzLjE3LTIxLjk3LTguNjEtMjEuOTctMjMuMTdabTMxLjY1LC4wNGMwLTguODEtMy44MS0xMy45LTkuNjgtMTMuOXMtOS43Miw1LjA5LTkuNzIsMTMuOSwzLjc3LDEzLjksOS43MiwxMy45LDkuNjgtNS4wMSw5LjY4LTEzLjlaIi8+CiAgICA8cGF0aCBjbGFzcz0iY2xzLTEiIGQ9Ik0yNzMuNDQsOTcuOTdoMTIuMDh2NTkuNzFoLTEyLjA4di01OS43MVoiLz4KICAgIDxwYXRoIGNsYXNzPSJjbHMtMSIgZD0iTTMzMi4wOSwxNTcuNjhoLTExLjY3di03Ljk5aC0uMjVjLTIuMTksNS41OS02LjU4LDguODEtMTMuMjgsOC44MS05LjYsMC0xNS45Ny02LjI1LTE1Ljk3LTE2LjU5di0yOC41OWgxMi4wOHYyNi4wN2MwLDUuOTIsMi45NCw5LjA2LDguMjgsOS4wNnM4LjczLTMuODUsOC43My05Ljcydi0yNS40MWgxMi4wOHY0NC4zNloiLz4KICAgIDxwYXRoIGNsYXNzPSJjbHMtMSIgZD0iTTM1Mi43MSwxMDMuMXYxMC4yMmg4LjE5djkuMWgtOC4xOXYyMS4yM2MwLDMuMzksMS42Niw1LjAxLDUuMjEsNS4wMSwxLjA4LDAsMi4xOS0uMDgsMi45NC0uMjF2OC45Yy0xLjI0LC4yOS0zLjMxLC41LTUuNzUsLjUtMTAuNDMsMC0xNC40OC0zLjQ4LTE0LjQ4LTEyLjEydi0yMy4zaC02LjI1di05LjFoNi4yNXYtMTAuMjJoMTIuMDhaIi8+CiAgICA8cGF0aCBjbGFzcz0iY2xzLTEiIGQ9Ik0zNjQuNzcsMTAyLjE5YzAtMy41MiwyLjgxLTYuMjUsNi40NS02LjI1czYuNDYsMi43Myw2LjQ2LDYuMjUtMi44MSw2LjI1LTYuNDYsNi4yNS02LjQ1LTIuNzctNi40NS02LjI1Wm0uNDEsMTEuMTNoMTIuMDh2NDQuMzZoLTEyLjA4di00NC4zNloiLz4KICAgIDxwYXRoIGNsYXNzPSJjbHMtMSIgZD0iTTM4MS4xNCwxMzUuNDZjMC0xNC4zNiw4LjY5LTIzLjA5LDIxLjk3LTIzLjA5czIxLjk3LDguNjksMjEuOTcsMjMuMDktOC41NywyMy4xNy0yMS45NywyMy4xNy0yMS45Ny04LjYxLTIxLjk3LTIzLjE3Wm0zMS42NSwuMDRjMC04LjgxLTMuODEtMTMuOS05LjY4LTEzLjlzLTkuNzIsNS4wOS05LjcyLDEzLjksMy43NywxMy45LDkuNzIsMTMuOSw5LjY4LTUuMDEsOS42OC0xMy45WiIvPgogIDwvZz4KICA8Zz4KICAgIDxwYXRoIGNsYXNzPSJjbHMtMSIgZD0iTTQzOC4zMSwxNTcuNjhoLTcuNDV2LTU5LjcxaDIyLjM5YzExLjUsMCwxOS4wMyw3LjAzLDE5LjAzLDE3Ljc5LDAsOC4zMi00LjUxLDE0Ljc3LTEyLDE3LjEzbDEzLjgyLDI0Ljc5aC04LjczbC0xMi43OS0yMy42M2gtMTQuMjh2MjMuNjNabTAtMzAuMjFoMTQuMjhjNy42NiwwLDEyLTQuMTQsMTItMTEuNDZzLTQuNjMtMTEuNDItMTIuMzMtMTEuNDJoLTEzLjk0djIyLjg4WiIvPgogICAgPHBhdGggY2xhc3M9ImNscy0xIiBkPSJNNTEzLjU5LDE0NS4zNWMtMS4yNCw3LjUzLTguNTIsMTMuMDgtMTcuOTIsMTMuMDgtMTIuMzMsMC0xOS44Mi04LjU3LTE5LjgyLTIyLjFzNy42MS0yMi40MywxOS40OS0yMi40MywxOC43OSw4LjQ0LDE4Ljc5LDIxLjQ4djIuNzNoLTMwLjg3di40MWMwLDguMjMsNC44NCwxMy42NSwxMi41OCwxMy42NSw1LjQ2LDAsOS40OC0yLjc3LDEwLjY4LTYuODNoNy4wOFptLTMwLjI5LTEyLjg3aDIzLjM4Yy0uMTctNy4yLTQuNjgtMTIuMzMtMTEuNDYtMTIuMzNzLTExLjQ2LDUuMTctMTEuOTIsMTIuMzNaIi8+CiAgICA8cGF0aCBjbGFzcz0iY2xzLTEiIGQ9Ik01NTguMTMsMTM2LjE2YzAsMTMuNDktNy40MSwyMi4yNi0xOC4yNSwyMi4yNi02LjE3LDAtMTEuMTMtMy4wMi0xMy43LTcuNzRoLS4xN3YyMS4zNWgtNy4ydi01Ny4zOWg2LjgzdjcuMjhoLjE3YzIuNjUtNC44NCw3LjY1LTguMDMsMTMuOS04LjAzLDEwLjk3LDAsMTguNDEsOC43NywxOC40MSwyMi4yNlptLTcuMzcsMGMwLTkuNzItNC44LTE1LjkzLTEyLjQ2LTE1Ljkzcy0xMi4zMyw2LjM3LTEyLjMzLDE1LjkzLDQuOTcsMTUuOTMsMTIuMzMsMTUuOTMsMTIuNDYtNi4xNywxMi40Ni0xNS45M1oiLz4KICAgIDxwYXRoIGNsYXNzPSJjbHMtMSIgZD0iTTU2Mi44MiwxMTQuNjVoNi43OXY3LjAzaC4xN2MxLjQxLTQuNzYsNS4zOC03Ljc4LDEwLjQzLTcuNzgsMS4yNCwwLDIuMzIsLjIxLDIuOSwuMjl2Ni45OWMtLjU4LS4yMS0yLjExLS40MS0zLjg1LS40MS01LjU5LDAtOS4yMyw0LjAxLTkuMjMsMTAuMXYyNi44MWgtNy4ydi00My4wM1oiLz4KICAgIDxwYXRoIGNsYXNzPSJjbHMtMSIgZD0iTTYxOS45NSwxNDUuMzVjLTEuMjQsNy41My04LjUyLDEzLjA4LTE3LjkyLDEzLjA4LTEyLjMzLDAtMTkuODItOC41Ny0xOS44Mi0yMi4xczcuNjEtMjIuNDMsMTkuNDktMjIuNDMsMTguNzksOC40NCwxOC43OSwyMS40OHYyLjczaC0zMC44N3YuNDFjMCw4LjIzLDQuODQsMTMuNjUsMTIuNTgsMTMuNjUsNS40NiwwLDkuNDgtMi43NywxMC42OC02LjgzaDcuMDhabS0zMC4yOS0xMi44N2gyMy4zOGMtLjE3LTcuMi00LjY4LTEyLjMzLTExLjQ2LTEyLjMzcy0xMS40Niw1LjE3LTExLjkyLDEyLjMzWiIvPgogICAgPHBhdGggY2xhc3M9ImNscy0xIiBkPSJNNjQwLjQ4LDExMy45YzguOSwwLDE1LjQzLDUuMywxNS43NywxMi41OGgtNi44N2MtLjUtNC4xNC0zLjg1LTYuNy05LjE0LTYuN3MtOC43MywyLjYxLTguNzMsNi4zN2MwLDIuOTgsMi4yOCw0Ljk3LDcuMTYsNi4yMWw2LjY2LDEuNjFjOC42OSwyLjE5LDExLjgzLDUuMzQsMTEuODMsMTEuNjcsMCw3LjQ5LTcuMDgsMTIuNzktMTcuMTMsMTIuNzktOS40MywwLTE2LjAxLTUuMTMtMTYuNzYtMTIuNzRoNy4yYy43OSw0LjQ3LDQuMTgsNi44NywxMC4wMSw2Ljg3czkuNDMtMi40OCw5LjQzLTYuMzdjMC0zLjA2LTEuNzgtNC43Mi02LjYyLTZsLTcuNTctMS45NGMtNy41Ny0xLjk1LTExLjMtNS44My0xMS4zLTExLjcxLDAtNy4zNyw2LjU4LTEyLjYyLDE2LjA1LTEyLjYyWiIvPgogICAgPHBhdGggY2xhc3M9ImNscy0xIiBkPSJNNjk3LjY5LDE0NS4zNWMtMS4yNCw3LjUzLTguNTIsMTMuMDgtMTcuOTIsMTMuMDgtMTIuMzMsMC0xOS44Mi04LjU3LTE5LjgyLTIyLjFzNy42MS0yMi40MywxOS40OS0yMi40MywxOC43OSw4LjQ0LDE4Ljc5LDIxLjQ4djIuNzNoLTMwLjg3di40MWMwLDguMjMsNC44NCwxMy42NSwxMi41OCwxMy42NSw1LjQ2LDAsOS40OC0yLjc3LDEwLjY4LTYuODNoNy4wOFptLTMwLjI5LTEyLjg3aDIzLjM4Yy0uMTctNy4yLTQuNjgtMTIuMzMtMTEuNDYtMTIuMzNzLTExLjQ2LDUuMTctMTEuOTIsMTIuMzNaIi8+CiAgICA8cGF0aCBjbGFzcz0iY2xzLTEiIGQ9Ik03MDIuOTIsMTE0LjY1aDYuNzl2Ni44N2guMTdjMi40LTQuNjMsNi45OS03LjYxLDEzLjY2LTcuNjEsOS40MywwLDE0LjksNi4wOCwxNC45LDE1Ljg1djI3LjkzaC03LjJ2LTI2LjY1YzAtNi45NS0zLjI3LTEwLjc2LTkuODktMTAuNzZzLTExLjIxLDQuOC0xMS4yMSwxMi4wOHYyNS4zMmgtNy4ydi00My4wM1oiLz4KICAgIDxwYXRoIGNsYXNzPSJjbHMtMSIgZD0iTTc1NC41MywxMDQuMjZ2MTAuMzloOC4zNnY1LjkyaC04LjM2djI1LjU3YzAsMy45MywxLjY2LDUuNzEsNS4zNCw1LjcxLC44MywwLDIuNDgtLjEyLDIuOTgtLjIxdjYuMDRjLS44NywuMjEtMi44NiwuMzMtNC41NSwuMzMtNy45LDAtMTAuOTctMy4yMy0xMC45Ny0xMS41di0yNS45NGgtNi40MXYtNS45Mmg2LjQxdi0xMC4zOWg3LjJaIi8+CiAgICA8cGF0aCBjbGFzcz0iY2xzLTEiIGQ9Ik03NjUuNDMsMTQ1LjUxYzAtNy4zNyw1LjY3LTEyLDE1LjYtMTIuNThsMTIuMzMtLjd2LTMuNmMwLTUuMjYtMy40OC04LjQtOS40My04LjQtNS41NCwwLTkuMDIsMi42MS05LjkzLDYuODNoLTYuOTVjLjUtNy40NSw2Ljg3LTEzLjE2LDE3LjA1LTEzLjE2czE2LjQ3LDUuNDYsMTYuNDcsMTQuMDN2MjkuNzVoLTYuODN2LTcuNDFoLS4xN2MtMi41Nyw0LjkyLTguMDMsOC4xNS0xMy44Miw4LjE1LTguNTcsMC0xNC4zMi01LjE3LTE0LjMyLTEyLjkxWm0yNy45My00LjE4di0zLjUybC0xMS41LC43Yy01Ljc5LC4zNy05LjEsMi45NC05LjEsNi45OXMzLjQzLDYuNzksOC42MSw2Ljc5YzYuNzksMCwxMi00Ljc2LDEyLTEwLjk3WiIvPgogICAgPHBhdGggY2xhc3M9ImNscy0xIiBkPSJNODQyLjk5LDE0My44MmMtLjk5LDcuNjYtNi44NywxMy4zMi0xNS4xLDE0LjRsLTIuMDcsNC44NGM1LjM4LC4wOCw4Ljg2LDIuNCw4Ljg2LDYuNjIsMCw0LjcyLTQuMyw3LjI4LTkuNjgsNy4zNy0yLjQsLjA0LTUuMTMtLjI1LTYuMjEtLjU4di00LjIyYy45MSwuMjEsMy40MywuNSw1LjE3LC41LDMuNDMsMCw1LjI1LTEuMDgsNS4yNS0yLjk4cy0xLjgyLTIuNjUtNi4wNC0yLjY1aC0yLjl2LTIuODZsMi4zNi01Ljk2Yy0xMC42My0uOTktMTcuNTktOS4xOS0xNy41OS0yMi4xNHM3LjktMjIuMjYsMTkuNzgtMjIuMjZjMTAuNzYsMCwxNy4xNyw3LjEyLDE4LjA4LDE0Ljg2aC03LjAzYy0xLjAzLTQuNjgtNC42OC04LjUyLTExLjAxLTguNTItNy40NSwwLTEyLjUsNi4xNy0xMi41LDE1LjkzczUuMTMsMTUuOTMsMTIuNTgsMTUuOTNjNS44OCwwLDkuNzItMy4xLDEwLjk3LTguMjhoNy4wOFoiLz4KICAgIDxwYXRoIGNsYXNzPSJjbHMtMSIgZD0iTTg0NC45NSwxMzYuMTZjMC0xMy43NCw4LjAzLTIyLjI2LDE5Ljk0LTIyLjI2czE5LjksOC41MiwxOS45LDIyLjI2LTguMDMsMjIuMjYtMTkuOSwyMi4yNi0xOS45NC04LjU3LTE5Ljk0LTIyLjI2Wm0xNC43My0zNC4zNGMtMS45LDAtMy4xLDIuMDMtMi45NCw1Ljg4aC00Ljg4YzAtNi43OSwzLjE0LTEwLjU1LDcuODYtMTAuNTUsNS44MywwLDcuNyw2LjI5LDEwLjgsNi4yOSwxLjc0LDAsMi44Ni0xLjk0LDIuODYtNS45Mmg0Ljg4YzAsNi42Mi0zLjI3LDEwLjU5LTcuNzgsMTAuNTktNS40NiwwLTcuNTMtNi4yOS0xMC44LTYuMjlabTE3Ljc5LDM0LjM0YzAtMTAuMTQtNC45Ny0xNS45My0xMi41OC0xNS45M3MtMTIuNjIsNS43OS0xMi42MiwxNS45Myw1LjAxLDE1LjkzLDEyLjYyLDE1LjkzLDEyLjU4LTUuNzksMTIuNTgtMTUuOTNaIi8+CiAgICA8cGF0aCBjbGFzcz0iY2xzLTEiIGQ9Ik05MjUuMTIsMTQ1LjM1Yy0xLjI0LDcuNTMtOC41MiwxMy4wOC0xNy45MiwxMy4wOC0xMi4zMywwLTE5LjgyLTguNTctMTkuODItMjIuMXM3LjYxLTIyLjQzLDE5LjQ5LTIyLjQzLDE4Ljc5LDguNDQsMTguNzksMjEuNDh2Mi43M2gtMzAuODd2LjQxYzAsOC4yMyw0Ljg0LDEzLjY1LDEyLjU4LDEzLjY1LDUuNDYsMCw5LjQ4LTIuNzcsMTAuNjgtNi44M2g3LjA4Wm0tMzAuMjktMTIuODdoMjMuMzhjLS4xNy03LjItNC42OC0xMi4zMy0xMS40Ni0xMi4zM3MtMTEuNDYsNS4xNy0xMS45MiwxMi4zM1oiLz4KICAgIDxwYXRoIGNsYXNzPSJjbHMtMSIgZD0iTTk0NS42NiwxMTMuOWM4LjksMCwxNS40Myw1LjMsMTUuNzcsMTIuNThoLTYuODdjLS41LTQuMTQtMy44NS02LjctOS4xNC02LjdzLTguNzMsMi42MS04LjczLDYuMzdjMCwyLjk4LDIuMjgsNC45Nyw3LjE2LDYuMjFsNi42NiwxLjYxYzguNjksMi4xOSwxMS44Myw1LjM0LDExLjgzLDExLjY3LDAsNy40OS03LjA4LDEyLjc5LTE3LjEzLDEyLjc5LTkuNDMsMC0xNi4wMS01LjEzLTE2Ljc2LTEyLjc0aDcuMmMuNzksNC40Nyw0LjE4LDYuODcsMTAuMDEsNi44N3M5LjQzLTIuNDgsOS40My02LjM3YzAtMy4wNi0xLjc4LTQuNzItNi42Mi02bC03LjU3LTEuOTRjLTcuNTctMS45NS0xMS4zLTUuODMtMTEuMy0xMS43MSwwLTcuMzcsNi41OC0xMi42MiwxNi4wNS0xMi42MloiLz4KICA8L2c+CiAgPGc+CiAgICA8cGF0aCBjbGFzcz0iY2xzLTEiIGQ9Ik03Ny40NSwxMDEuMDdsNy4wMiwzNy4xN2MuNTgsMy4wNywuMTMsNS40LTEuNTcsNy4wNmwtMTguOTgsMTguNDhjLS42OCwuNjYtMS43NywuODQtMi40NSwuNDItLjkyLS41Ni0xLjYyLTEuNzktMS44OS0zLjIybC03LjU1LTM5Ljc2Yy0uOTctNS4wOS0uMzYtMTAuNzUsMi42OS0xMy43Mmw0Mi45NS00MS43OGMzLjE2LTMuMDcsNy4yNi0zLjUyLDExLjIyLTEuODZsMjYuOTIsMTEuMjVjMS4xNCwuNDgsMi4wMiwxLjYyLDIuMjksMy4wMnMtLjEyLDIuNzgtMS4wMiwzLjY1bC0yMi40MywyMS44MmMtMS4xMywxLjEtMi42NiwyLjEyLTQuMTksMS40OGwtMjYuOTEtMTEuMjRjLTEuNzMtLjcyLTMuMzctLjQzLTQuNjUsMS4wOC0uOTcsMS4xNC0xLjk0LDMuNDMtMS40Myw2LjE0WiIvPgogICAgPHBhdGggY2xhc3M9ImNscy0xIiBkPSJNMzguODMsMTY4LjE5bDIyLjItMjEuNjRjMS43OC0xLjczLDMuMzQtMi4wNiw1LjYzLTEuMDlsMjUuMzcsMTAuNjdjMS44NywuNzksMy41NywuNjgsNC45Ny0xLjA4LC45MS0xLjE0LDEuODctMy40OCwxLjQtNS45M2wtNy4xNy0zNy44N2MtLjQxLTIuMTctLjA4LTQuNzUsMS4xOC01Ljk4bDE5Ljc3LTE5LjI2Yy41Ny0uNTYsMS45OC0uMzcsMi42MiwuMTIsLjU3LC40MywxLjIzLDEuNzMsMS40NSwyLjkxbDcuNDQsMzkuMTljMS4wNCw1LjQ3LC42LDExLjI0LTIuNywxNC40NWwtNDIuMTYsNDEuMDRjLTMuNjUsMy41NS03Ljc3LDQuMjUtMTIuNDIsMi4yOWwtMjYuNjQtMTEuMTljLS45OC0uNDEtMS44NC0xLjgzLTIuMDQtMi45Ny0uMjYtMS40OSwuMTctMi43NiwxLjA5LTMuNjZaIi8+CiAgPC9nPgo8L3N2Zz4="><div><b>Relatório de orçamentos — '+esc(ano)+'</b>'+
-    esc([filtro.marca,filtro.vendedor].filter(Boolean).join(' · ')||'Todas as marcas e vendedores')+' · emitido em '+new Date().toLocaleDateString('pt-BR')+' por '+esc(eu.n)+'</div></div>';
-  return timbre+'<div class="barra">'+sel('ano','',anos,ano,true)+sel('marca','Todas as marcas',pega('marca'),filtro.marca)+sel('vendedor','Todos os vendedores',pega('vendedor'),filtro.vendedor)+
-      '<span class="esp"></span><button class="btn" onclick="window.print()">Imprimir / PDF</button></div>'+
-    (semData.length?'<div class="aviso">'+semData.length+' orçamento(s) ('+moeda(semData.reduce(function(s,o){return s+(Number(o.valor)||0);},0))+') estão <b>sem data</b> e não entram nestes números. <a href="#" onclick="filtro.semData=true;filtro.ano=\'\';irPara(\'lista\');return false">Preencher agora</a></div>':'')+
+  if(!andamento) andamento='<div class="tabela-caixa"><div class="vazio">Nenhum orçamento em andamento neste período.</div></div>';
+
+  // Fechados e Perdidos: mesmas colunas, layout simples, linha Total
+  const tabelaEncerrados=function(titulo,tp){
+    const l=doPer.filter(function(o){ return tipo(o)===tp; }).sort(porValor);
+    return '<h2>'+titulo+' — '+esc(faixa)+'</h2><div class="tabela-caixa"><table><thead><tr>'+cabNeg+'</tr></thead><tbody>'+
+      (l.length?l.map(function(o){
+        return '<tr>'+celCliente(o,false)+'<td>'+esc(o.vendedor||'—')+'</td><td class="num">'+moeda(o.valor)+'</td><td>'+esc(o.prazo||'—')+'</td><td>'+ultima(o,false)+'</td><td>'+esc(textoDoImpedimento(o)||'—')+'</td></tr>';
+      }).join(''):'<tr><td colspan="6" class="vazio">Nenhum neste período.</td></tr>')+
+      '</tbody><tfoot><tr><td colspan="2">Total · '+l.length+' orçamento'+(l.length===1?'':'s')+'</td><td class="num">'+moeda(soma(l))+'</td><td colspan="3"></td></tr></tfoot></table></div>';
+  };
+
+  // Por marca (com as grafias juntadas)
+  const grupos={};
+  doPer.forEach(function(o){ const k=chaveDaMarca(o.marca)||'~'; (grupos[k]=grupos[k]||[]).push(o); });
+  const chavesMarca=Object.keys(grupos).sort(function(a,b){ if(a==='~') return 1; if(b==='~') return -1; return soma(grupos[b])-soma(grupos[a]); });
+  const rotMarca=function(k){
+    if(k==='~') return '(sem marca)';
+    const j=mapa[k].juntou;
+    return esc(mapa[k].nome)+(j.length?' <span class="dica">(junta "'+j.slice(0,3).map(esc).join('", "')+'"'+(j.length>3?'…':'')+')</span>':'');
+  };
+
+  // Por impedimento: em andamento e perdidos
+  const linhasImp=IMPEDIMENTOS.map(function(i){ return {id:i.id,nome:i.nome}; }).concat([{id:'',nome:'(não marcado)'}]).map(function(i){
+    const l=doPer.filter(function(o){ return (impedimentoDe(o.impedimento)?o.impedimento:'')===i.id; });
+    const a=l.filter(function(o){ return tipo(o)==='aberto'; }), pd=l.filter(function(o){ return tipo(o)==='perdido'; });
+    return {nome:i.nome,aq:a.length,av:soma(a),pq:pd.length,pv:soma(pd)};
+  }).filter(function(x){ return x.aq||x.pq; });
+  const totImp=linhasImp.reduce(function(t,x){ t.aq+=x.aq; t.av+=x.av; t.pq+=x.pq; t.pv+=x.pv; return t; },{aq:0,av:0,pq:0,pv:0});
+
+  // Vindos da Daluminium: pela data em que foram lançados lá. Com filtro de marca ou
+  // vendedor, só os que já estão no funil da Solutio (é lá que ficam marca e vendedor).
+  const comFiltro=!!(_rel.marca||_rel.vendedor);
+  const dalPer=((dal&&dal.orcamentos)||[]).filter(function(o){
+    if(!noPeriodo(diaPV(o.criadoEm))) return false;
+    if(!comFiltro) return true;
+    const meu=meuDoDal(o.id); return !!meu && passaFiltro(meu);
+  });
+  const dalMes=meses.map(function(mm){ const l=dalPer.filter(function(o){ return diaPV(o.criadoEm).slice(0,7)===mm; });
+    return {q:l.length,v:soma(l),g:l.filter(function(o){ return o.situacao==='ganho'; }).length}; });
+  const dalTot=dalMes.reduce(function(t,x){ t.q+=x.q; t.v+=x.v; t.g+=x.g; return t; },{q:0,v:0,g:0});
+
+  // filtros
+  const opt=function(v,t,s){ return '<option value="'+esc(v)+'"'+(v===s?' selected':'')+'>'+esc(t)+'</option>'; };
+  const nomesMarcas=Object.keys(mapa).map(function(k){ return mapa[k].nome; }).sort(function(a,b){ return a.localeCompare(b,'pt-BR'); });
+  const vends={}; ativos().forEach(function(o){ if(o.vendedor) vends[o.vendedor]=1; });
+  const barra='<div class="barra">'+
+    '<select onchange="mudarRelatorio(\'periodo\',this.value)" title="Pela data do orçamento">'+PERIODOS.map(function(x){ return opt(x[0],x[1],_rel.periodo); }).join('')+'</select>'+
+    (_rel.periodo==='pers'
+      ?'<input type="date" value="'+esc(_rel.de)+'" onchange="mudarRelatorio(\'de\',this.value)"> até <input type="date" value="'+esc(_rel.ate)+'" onchange="mudarRelatorio(\'ate\',this.value)">'
+      :'<span class="chip-periodo">'+esc(faixa)+'</span>')+
+    '<select onchange="mudarRelatorio(\'marca\',this.value)">'+opt('','Todas as marcas',_rel.marca)+nomesMarcas.map(function(x){ return opt(x,x,_rel.marca); }).join('')+'</select>'+
+    '<select onchange="mudarRelatorio(\'vendedor\',this.value)">'+opt('','Todos os vendedores',_rel.vendedor)+Object.keys(vends).sort().map(function(x){ return opt(x,x,_rel.vendedor); }).join('')+'</select>'+
+    '<span class="esp"></span><button class="btn" onclick="window.print()">Imprimir / PDF</button></div>';
+
+  const timbre='<div class="timbre"><img alt="Solutio Representações" src="'+LOGO_RELATORIO+'"><div><b>Relatório de orçamentos — '+esc(nomePer)+'</b>'+
+    esc([_rel.marca,_rel.vendedor].filter(Boolean).join(' · ')||'Todas as marcas e vendedores')+' · '+esc(faixa)+' · emitido em '+new Date().toLocaleDateString('pt-BR')+' por '+esc(eu.n)+'</div></div>';
+
+  return timbre+barra+
+    (semData.length?'<div class="aviso">'+semData.length+' orçamento(s) ('+moeda(soma(semData))+') estão <b>sem data</b> e não entram nestes números. <a href="#" onclick="filtro.semData=true;filtro.ano=\'\';irPara(\'lista\');return false">Preencher agora</a></div>':'')+
     '<div class="resumo">'+
-      '<div class="cartao"><div class="n">'+tot.q+'</div><div class="t">orçamentos em '+ano+'</div></div>'+
+      '<div class="cartao"><div class="n">'+tot.q+'</div><div class="t">orçamentos no período</div></div>'+
       '<div class="cartao"><div class="n">'+moeda(tot.v)+'</div><div class="t">valor orçado</div></div>'+
-      '<div class="cartao" style="border-left-color:var(--verde)"><div class="n">'+moeda(tot.gv)+'</div><div class="t">'+tot.gq+' fechado(s) · conversão '+conv(tot)+'</div></div>'+
+      '<div class="cartao" style="border-left-color:var(--verde)"><div class="n">'+moeda(tot.gv)+'</div><div class="t">'+tot.gq+' fechado(s) · conversão '+conv+'</div></div>'+
       '<div class="cartao" style="border-left-color:var(--vermelho)"><div class="n">'+tot.pq+'</div><div class="t">perdido(s) · '+moeda(tot.pv)+'</div></div>'+
     '</div>'+
-    '<h2>Mês a mês — '+ano+' <span class="dica">(pela data do orçamento)</span></h2>'+
-    '<div class="tabela-caixa"><table><thead><tr><th>Mês</th><th class="num">Orçamentos</th><th class="num">Valor orçado</th><th class="num">Fechados</th><th class="num">Valor fechado</th><th class="num">Perdidos</th><th class="num">Conversão</th></tr></thead><tbody>'+
-    linhas.map(function(x){ return '<tr><td>'+x.m+'</td><td class="num">'+x.q+'</td><td class="num">'+moeda(x.v)+'</td><td class="num">'+x.gq+'</td><td class="num">'+moeda(x.gv)+'</td><td class="num">'+x.pq+'</td><td class="num">'+conv(x)+'</td></tr>'; }).join('')+
-    '</tbody><tfoot><tr><td>Total</td><td class="num">'+tot.q+'</td><td class="num">'+moeda(tot.v)+'</td><td class="num">'+tot.gq+'</td><td class="num">'+moeda(tot.gv)+'</td><td class="num">'+tot.pq+'</td><td class="num">'+conv(tot)+'</td></tr></tfoot></table></div>'+
-    '<h2>Por marca — '+ano+'</h2>'+
-    '<div class="tabela-caixa"><table><thead><tr><th>Marca</th><th class="num">Orçamentos</th><th class="num">Valor orçado</th><th class="num">Fechados</th><th class="num">Valor fechado</th></tr></thead><tbody>'+
-    (Object.keys(marcas).length?Object.keys(marcas).sort(function(a,b){return marcas[b].v-marcas[a].v;}).map(function(k){ const x=marcas[k];
-      return '<tr><td>'+esc(k)+'</td><td class="num">'+x.q+'</td><td class="num">'+moeda(x.v)+'</td><td class="num">'+x.gq+'</td><td class="num">'+moeda(x.gv)+'</td></tr>'; }).join(''):'<tr><td colspan="5" class="vazio">Sem orçamentos com data em '+ano+'.</td></tr>')+
-    '</tbody></table></div>'+
-    '<h2>Vindos da Daluminium — '+ano+' <span class="dica">(pela data em que foram lançados lá)</span></h2>'+
+    '<h2>Em andamento — '+esc(faixa)+' <span class="dica">(Proposta e Negociação)</span></h2>'+andamento+
+    '<h2>Mês a mês — '+esc(faixa)+' <span class="dica">(pela data do orçamento)</span></h2>'+
+    '<div class="tabela-caixa"><table><thead><tr><th>Mês</th>'+cabNum+'</tr></thead><tbody>'+
+    meses.map(function(mm,i){ return '<tr><td>'+rotMes(mm,i)+'</td>'+celNum(conta(doPer.filter(function(o){ return String(o.dataOrcamento).slice(0,7)===mm; })))+'</tr>'; }).join('')+
+    '</tbody><tfoot><tr><td>Total</td>'+celNum(tot)+'</tr></tfoot></table></div>'+
+    '<h2>Por marca — '+esc(faixa)+'</h2>'+
+    '<div class="tabela-caixa"><table><thead><tr><th>Marca</th>'+cabNum+'</tr></thead><tbody>'+
+    (chavesMarca.length?chavesMarca.map(function(k){ return '<tr><td>'+rotMarca(k)+'</td>'+celNum(conta(grupos[k]))+'</tr>'; }).join(''):'<tr><td colspan="7" class="vazio">Sem orçamentos neste período.</td></tr>')+
+    '</tbody><tfoot><tr><td>Total</td>'+celNum(tot)+'</tr></tfoot></table></div>'+
+    tabelaEncerrados('Fechados','ganho')+
+    tabelaEncerrados('Perdidos','perdido')+
+    '<h2>Por impedimento — '+esc(faixa)+'</h2>'+
+    '<div class="tabela-caixa"><table><thead><tr><th>Impedimento</th><th class="num">Em andamento</th><th class="num">Valor em andamento</th><th class="num">Perdidos</th><th class="num">Valor perdido</th></tr></thead><tbody>'+
+    (linhasImp.length?linhasImp.map(function(x){ return '<tr><td>'+esc(x.nome)+'</td><td class="num">'+x.aq+'</td><td class="num">'+moeda(x.av)+'</td><td class="num">'+x.pq+'</td><td class="num">'+moeda(x.pv)+'</td></tr>'; }).join(''):'<tr><td colspan="5" class="vazio">Nenhum em andamento ou perdido neste período.</td></tr>')+
+    '</tbody><tfoot><tr><td>Total</td><td class="num">'+totImp.aq+'</td><td class="num">'+moeda(totImp.av)+'</td><td class="num">'+totImp.pq+'</td><td class="num">'+moeda(totImp.pv)+'</td></tr></tfoot></table></div>'+
+    '<h2>Vindos da Daluminium — '+esc(faixa)+' <span class="dica">(pela data em que foram lançados lá'+(comFiltro?'; com filtro de marca ou vendedor, só os que já estão no funil da Solutio':'')+')</span></h2>'+
     '<div class="tabela-caixa"><table><thead><tr><th>Mês</th><th class="num">Orçamentos</th><th class="num">Valor</th><th class="num">Fechados</th></tr></thead><tbody>'+
-    MESES.map(function(m,i){ const mm=ano+'-'+String(i+1).padStart(2,'0'); const l=dalAno.filter(function(o){return String(o.criadoEm).slice(0,7)===mm;});
-      return '<tr><td>'+m+'</td><td class="num">'+l.length+'</td><td class="num">'+moeda(l.reduce(function(s,o){return s+(Number(o.valor)||0);},0))+'</td><td class="num">'+l.filter(function(o){return o.situacao==='ganho';}).length+'</td></tr>'; }).join('')+
-    '</tbody></table></div>';
+    (dal?meses.map(function(mm,i){ const x=dalMes[i]; return '<tr><td>'+rotMes(mm,i)+'</td><td class="num">'+x.q+'</td><td class="num">'+moeda(x.v)+'</td><td class="num">'+x.g+'</td></tr>'; }).join('')
+        :'<tr><td colspan="4" class="vazio">Buscando os orçamentos da Daluminium…</td></tr>')+
+    '</tbody><tfoot><tr><td>Total</td><td class="num">'+dalTot.q+'</td><td class="num">'+moeda(dalTot.v)+'</td><td class="num">'+dalTot.g+'</td></tr></tfoot></table></div>';
 }
 
 // ---------- ficha ----------
@@ -801,6 +997,8 @@ function abrirFicha(id){
   p('f-produto',x.produto); p('f-marca',x.marca); p('f-valor',valorCampo(x.valor)); p('f-vendedor',x.vendedor);
   p('f-profissional',x.profissional); p('f-prazo',x.prazo); p('f-cidade',x.cidade); p('f-uf',x.uf);
   p('f-situacao',x.situacao); p('f-motivo',x.motivoPerda); p('f-nota',''); p('f-temp',temperatura(x.temperatura)?x.temperatura:'');
+  $('f-impedimento').innerHTML='<option value="">Escolha opção</option>'+IMPEDIMENTOS.map(function(i){ return '<option value="'+esc(i.id)+'">'+esc(i.nome)+'</option>'; }).join('');
+  p('f-impedimento',impedimentoDe(x.impedimento)?x.impedimento:''); p('f-imp-outro',x.impedimentoOutro);
   // Responsável: só admin e gerente escolhem (o funcionário é sempre ele mesmo).
   const ger=nivel()>=NIVEL.gerente;
   $('fg-dono').classList.toggle('oculto',!ger);
@@ -827,7 +1025,10 @@ function abrirFicha(id){
   $('ficha').classList.add('on');
   setTimeout(function(){ $('f-cliente').focus(); },50);
 }
-function mostrarMotivo(){ $('fg-motivo').classList.toggle('oculto',etapa($('f-etapa').value).tipo!=='perdido'); }
+function mostrarMotivo(){
+  $('fg-motivo').classList.toggle('oculto',etapa($('f-etapa').value).tipo!=='perdido');
+  $('fg-imp-outro').classList.toggle('oculto',$('f-impedimento').value!=='outros');
+}
 function fecharFicha(){ $('ficha').classList.remove('on'); fichaId=null; }
 
 // ---------- enviar o orçamento pronto para a Daluminium (gerente e admin) ----------
@@ -874,9 +1075,13 @@ async function salvarFicha(){
   const f={dataOrcamento:v('f-data'),etapa:v('f-etapa'),cliente:v('f-cliente'),telefone:v('f-telefone'),produto:v('f-produto'),
     marca:v('f-marca'),valor:lerValor(v('f-valor')),vendedor:v('f-vendedor'),profissional:v('f-profissional'),prazo:v('f-prazo'),
     cidade:v('f-cidade'),uf:v('f-uf').toUpperCase(),situacao:v('f-situacao'),motivoPerda:etapa(v('f-etapa')).tipo==='perdido'?v('f-motivo'):'',
-    temperatura:temperatura(v('f-temp'))?v('f-temp'):''};
+    temperatura:temperatura(v('f-temp'))?v('f-temp'):'',
+    impedimento:impedimentoDe(v('f-impedimento'))?v('f-impedimento'):'',
+    impedimentoOutro:v('f-impedimento')==='outros'?v('f-imp-outro'):''};
   if(nivel()>=NIVEL.gerente) f.dono=$('f-dono').value;
   if(!f.cliente){ aviso('Preencha o nome do cliente.').then(function(){ $('f-cliente').focus(); }); return; }
+  if(etapa(f.etapa).tipo==='aberto' && !f.impedimento){ aviso('Escolha o impedimento. Se não houver nenhum, marque "Nenhum".').then(function(){ $('f-impedimento').focus(); }); return; }
+  if(f.impedimento==='outros' && !f.impedimentoOutro){ aviso('Escreva qual é o impedimento.').then(function(){ $('f-imp-outro').focus(); }); return; }
   if(f.dataOrcamento && f.dataOrcamento>new Date().toISOString().slice(0,10)){ aviso('A data do orçamento está no futuro. Confira.'); return; }
   const nota=v('f-nota');
   const id=fichaId||novoId();
