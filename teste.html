@@ -329,7 +329,7 @@ const ETAPAS=[
 const MESES=['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];
 
 let cracha='', eu=null, dados={orcamentos:[]}, versao=0, dal=null, vista='funil', fichaId=null;
-const filtro={busca:'',periodo:'tudo',de:'',ate:'',mes:'',anoSel:'',marca:'',vendedor:'',temperatura:''};
+const filtro={busca:'',periodo:'tudo',de:'',ate:'',mes:'',anoSel:'',marca:'',vendedor:'',temperatura:'',impedimento:''};
 // Temperatura do orçamento (08/12/2026, pedido da Solutio): quente, morno ou frio.
 // "Fervendo" saiu em 16/12/2026: os que eram Fervendo viraram Quente (ajustarDadosAntigos).
 const TEMPERATURAS=[
@@ -643,7 +643,8 @@ function htmlPeriodo(c,fn,comSemData){
   const resumo=per==='semdata'?'só os orçamentos sem data':(per==='pers'&&!c.de&&!c.ate)?'escolha "De", "Até" ou os dois':textoDaFaixa(periodoDe(c));
   return sel+extra+(per==='tudo'?'':'<span class="chip-periodo">'+esc(resumo)+'<button type="button" class="x" title="Limpar o período" onclick="'+fn+'(\'periodo\',\'tudo\')">×</button></span>');
 }
-function barraFiltros(comNovo){
+// comImp: só o Funil mostra o filtro de Impedimento (pedido do Ander, 16/12/2026); a Lista não.
+function barraFiltros(comNovo,comImp){
   const sel=function(id,rot,lista,val){ return '<select onchange="filtro.'+id+'=this.value;render()"><option value="">'+rot+'</option>'+
     lista.map(function(x){return '<option'+(x===val?' selected':'')+'>'+esc(x)+'</option>';}).join('')+'</select>'; };
   const pega=function(campo){ const m={}; ativos().forEach(function(o){ if(o[campo]) m[o[campo]]=1; }); return Object.keys(m).sort(); };
@@ -653,11 +654,13 @@ function barraFiltros(comNovo){
     sel('vendedor','Todos os vendedores',pega('vendedor'),filtro.vendedor)+
     '<select onchange="filtro.temperatura=this.value;render()"><option value="">Todas as temperaturas</option>'+
       TEMPERATURAS.concat([{id:'sem',nome:'Sem marcação'}]).map(function(t){ return '<option value="'+t.id+'"'+(filtro.temperatura===t.id?' selected':'')+'>'+(t.icone?t.icone+' ':'')+t.nome+'</option>'; }).join('')+'</select>'+
+    (comImp?'<select onchange="filtro.impedimento=this.value;render()"><option value="">Todos os impedimentos</option>'+
+      IMPEDIMENTOS.concat([{id:'sem',nome:'Sem impedimento marcado'}]).map(function(i){ return '<option value="'+i.id+'"'+(filtro.impedimento===i.id?' selected':'')+'>'+esc(i.nome)+'</option>'; }).join('')+'</select>':'')+
     '<span class="esp"></span>'+
     (comNovo&&podeAlterar()?'<button class="btn btn-p" onclick="abrirFicha()">+ Novo orçamento</button>':'')+
   '</div>';
 }
-function filtrados(){
+function filtrados(comImp){
   const b=filtro.busca.toLowerCase();
   const per=filtro.periodo||'tudo';
   const p=(per!=='tudo'&&per!=='semdata')?periodoDe(filtro):null;
@@ -667,6 +670,7 @@ function filtrados(){
     if(filtro.marca && chaveDaMarca(o.marca)!==chaveDaMarca(filtro.marca)) return false;
     if(filtro.vendedor && o.vendedor!==filtro.vendedor) return false;
     if(filtro.temperatura==='sem' ? !!temperatura(o.temperatura) : (filtro.temperatura && o.temperatura!==filtro.temperatura)) return false;
+    if(comImp && (filtro.impedimento==='sem' ? !!impedimentoDe(o.impedimento) : (filtro.impedimento && o.impedimento!==filtro.impedimento))) return false;
     if(b && [o.cliente,o.produto,o.profissional,o.marca,o.vendedor,o.cidade,textoDoImpedimento(o)].join(' ').toLowerCase().indexOf(b)<0) return false;
     return true;
   });
@@ -680,7 +684,7 @@ function etiquetas(o){
 
 // ---------- funil ----------
 function htmlFunil(){
-  const l=filtrados();
+  const l=filtrados(true);
   const semData=ativos().filter(function(o){return !o.dataOrcamento;}).length;
   const semDono=nivel()>=NIVEL.gerente?ativos().filter(function(o){return !o.dono;}).length:0;
   const incompletos=nivel()>=NIVEL.gerente?ativos().filter(faltaObrigatorio).length:0;
@@ -689,7 +693,7 @@ function htmlFunil(){
     (semData?'<div class="aviso">'+semData+' orçamento(s) sem data. Abra cada um e preencha a <b>Data do orçamento</b> para eles entrarem no relatório mês a mês. <a href="#" onclick="filtro.periodo=\'semdata\';irPara(\'lista\');return false">Ver quais</a></div>':'')+
     (incompletos?'<div class="aviso"><b>'+incompletos+' orçamento(s)</b> sem etapa, valor, marca ou impedimento. Abra cada um e complete os campos obrigatórios.</div>':'')+
     (foraPadrao?'<div class="aviso">'+foraPadrao+' orçamento(s) com a <b>marca escrita diferente da oficial</b> (ex.: "arkos" em vez de "Arkos Brasil"). <a href="#" onclick="padronizarMarcas();return false">Ver e padronizar</a></div>':'')+
-    barraFiltros(true)+
+    barraFiltros(true,true)+
     '<div class="funil">'+ETAPAS.map(function(e){
       const da=l.filter(function(o){return (o.etapa||'proposta')===e.id;});
       const soma=da.reduce(function(s,o){return s+(Number(o.valor)||0);},0);
