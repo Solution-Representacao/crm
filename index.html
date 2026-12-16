@@ -325,7 +325,7 @@ const ETAPAS=[
 const MESES=['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];
 
 let cracha='', eu=null, dados={orcamentos:[]}, versao=0, dal=null, vista='funil', fichaId=null;
-const filtro={busca:'',ano:'',marca:'',vendedor:'',situacao:'',semData:false,temperatura:''};
+const filtro={busca:'',periodo:'tudo',de:'',ate:'',marca:'',vendedor:'',situacao:'',semData:false,temperatura:''};
 // Temperatura do orçamento (08/12/2026, pedido da Solutio): quente, morno ou frio.
 const TEMPERATURAS=[
   {id:'frio',nome:'Frio',icone:'❄️',cor:'#2F80ED'},
@@ -535,20 +535,30 @@ function preencherSugestoes(){
   $('dl-produtos').innerHTML=op(pega('produto')); $('dl-marcas').innerHTML=op(pega('marca'));
   $('dl-vendedores').innerHTML=op(pega('vendedor')); $('dl-profissionais').innerHTML=op(pega('profissional'));
 }
-function anosComDados(){
-  const m={}; m[new Date().getFullYear()]=1;
-  ativos().forEach(function(o){ if(o.dataOrcamento) m[o.dataOrcamento.slice(0,4)]=1; });
-  return Object.keys(m).sort().reverse();
-}
-
 // ---------- filtros ----------
+// Período no Funil e na Lista (16/12/2026, igual ao "Período" das telas da
+// Daluminium): pela data do orçamento; "Qualquer data" mostra todos.
+function mudarPeriodoLista(campo,valor){
+  filtro[campo]=valor;
+  if(campo==='periodo' && valor==='pers' && !filtro.de){ filtro.de=hojePV().slice(0,7)+'-01'; filtro.ate=hojePV(); }
+  render();
+}
+function htmlPeriodoLista(){
+  const per=filtro.periodo||'tudo', p=periodoDe({periodo:per,de:filtro.de,ate:filtro.ate});
+  const faixa=(p.de?dataBR(p.de):'o início')+' a '+(p.ate?dataBR(p.ate):'hoje');
+  return '<select onchange="mudarPeriodoLista(\'periodo\',this.value)" title="Pela data do orçamento">'+
+    PERIODOS.map(function(x){ return '<option value="'+x[0]+'"'+(x[0]===per?' selected':'')+'>'+(x[0]==='tudo'?'Qualquer data':x[1])+'</option>'; }).join('')+'</select>'+
+    (per==='pers'
+      ?'<input type="date" value="'+esc(filtro.de)+'" onchange="mudarPeriodoLista(\'de\',this.value)"> até <input type="date" value="'+esc(filtro.ate)+'" onchange="mudarPeriodoLista(\'ate\',this.value)">'
+      :(per==='tudo'?'':'<span class="chip-periodo">'+esc(faixa)+'</span>'));
+}
 function barraFiltros(comNovo){
   const sel=function(id,rot,lista,val){ return '<select onchange="filtro.'+id+'=this.value;render()"><option value="">'+rot+'</option>'+
     lista.map(function(x){return '<option'+(x===val?' selected':'')+'>'+esc(x)+'</option>';}).join('')+'</select>'; };
   const pega=function(campo){ const m={}; ativos().forEach(function(o){ if(o[campo]) m[o[campo]]=1; }); return Object.keys(m).sort(); };
   return '<div class="barra">'+
     '<input placeholder="Buscar cliente, produto, profissional…" value="'+esc(filtro.busca)+'" oninput="filtro.busca=this.value;clearTimeout(window._tb);window._tb=setTimeout(render,250)" style="min-width:220px">'+
-    sel('ano','Todos os anos',anosComDados(),filtro.ano)+sel('marca','Todas as marcas',pega('marca'),filtro.marca)+
+    htmlPeriodoLista()+sel('marca','Todas as marcas',pega('marca'),filtro.marca)+
     sel('vendedor','Todos os vendedores',pega('vendedor'),filtro.vendedor)+
     '<select onchange="filtro.temperatura=this.value;render()"><option value="">Todas as temperaturas</option>'+
       TEMPERATURAS.concat([{id:'sem',nome:'Sem marcação'}]).map(function(t){ return '<option value="'+t.id+'"'+(filtro.temperatura===t.id?' selected':'')+'>'+(t.icone?t.icone+' ':'')+t.nome+'</option>'; }).join('')+'</select>'+
@@ -559,8 +569,9 @@ function barraFiltros(comNovo){
 }
 function filtrados(){
   const b=filtro.busca.toLowerCase();
+  const p=(filtro.periodo&&filtro.periodo!=='tudo')?periodoDe({periodo:filtro.periodo,de:filtro.de,ate:filtro.ate}):null;
   return ativos().filter(function(o){
-    if(filtro.ano && String(o.dataOrcamento||'').slice(0,4)!==filtro.ano) return false;
+    if(p){ const d=String(o.dataOrcamento||'').slice(0,10); if(!d || (p.de&&d<p.de) || (p.ate&&d>p.ate)) return false; }
     if(filtro.marca && o.marca!==filtro.marca) return false;
     if(filtro.vendedor && o.vendedor!==filtro.vendedor) return false;
     if(filtro.semData && o.dataOrcamento) return false;
@@ -582,7 +593,7 @@ function htmlFunil(){
   const semData=ativos().filter(function(o){return !o.dataOrcamento;}).length;
   const semDono=nivel()>=NIVEL.gerente?ativos().filter(function(o){return !o.dono;}).length:0;
   return (semDono?'<div class="aviso">'+semDono+' orçamento(s) <b>sem responsável</b>: nenhum funcionário vê esses, só administrador e gerente. Abra cada um e escolha o <b>Responsável no sistema</b>.</div>':'')+
-    (semData?'<div class="aviso">'+semData+' orçamento(s) sem data. Abra cada um e preencha a <b>Data do orçamento</b> para eles entrarem no relatório mês a mês. <a href="#" onclick="filtro.semData=true;irPara(\'lista\');return false">Ver quais</a></div>':'')+
+    (semData?'<div class="aviso">'+semData+' orçamento(s) sem data. Abra cada um e preencha a <b>Data do orçamento</b> para eles entrarem no relatório mês a mês. <a href="#" onclick="filtro.semData=true;filtro.periodo=\'tudo\';irPara(\'lista\');return false">Ver quais</a></div>':'')+
     barraFiltros(true)+
     '<div class="funil">'+ETAPAS.map(function(e){
       const da=l.filter(function(o){return (o.etapa||'proposta')===e.id;});
@@ -956,7 +967,7 @@ function htmlRelatorio(){
     esc([_rel.marca,_rel.vendedor].filter(Boolean).join(' · ')||'Todas as marcas e vendedores')+' · '+esc(faixa)+' · emitido em '+new Date().toLocaleDateString('pt-BR')+' por '+esc(eu.n)+'</div></div>';
 
   return timbre+barra+
-    (semData.length?'<div class="aviso">'+semData.length+' orçamento(s) ('+moeda(soma(semData))+') estão <b>sem data</b> e não entram nestes números. <a href="#" onclick="filtro.semData=true;filtro.ano=\'\';irPara(\'lista\');return false">Preencher agora</a></div>':'')+
+    (semData.length?'<div class="aviso">'+semData.length+' orçamento(s) ('+moeda(soma(semData))+') estão <b>sem data</b> e não entram nestes números. <a href="#" onclick="filtro.semData=true;filtro.periodo=\'tudo\';irPara(\'lista\');return false">Preencher agora</a></div>':'')+
     '<div class="resumo">'+
       '<div class="cartao"><div class="n">'+tot.q+'</div><div class="t">orçamentos no período</div></div>'+
       '<div class="cartao"><div class="n">'+moeda(tot.v)+'</div><div class="t">valor orçado</div></div>'+
