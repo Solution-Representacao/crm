@@ -991,7 +991,7 @@ const LOGO_RELATORIO='data:image/svg+xml;base64,PHN2ZyBpZD0iTGF5ZXJfMSIgZGF0YS1u
 // ---- RELATÓRIO (16/12/2026, no modelo do CRM da Daluminium e do PDF "Relatorio CRM Solutio") ----
 // O período, a marca e o vendedor valem para TODAS as partes. Contas pela data do
 // orçamento; "Vindos da Daluminium" pela data em que foram lançados lá.
-let _rel={periodo:'ano',de:'',ate:'',mes:'',anoSel:'',marca:'',vendedor:'',impedimento:''};
+let _rel={periodo:'ano',de:'',ate:'',mes:'',anoSel:'',marca:'',vendedor:'',impedimento:'',temperatura:''};
 function mudarRelatorio(campo,valor){
   if(['periodo','de','ate','mes','anoSel'].indexOf(campo)>=0){ mudarPeriodo(_rel,campo,valor); return; }
   _rel[campo]=valor; render();
@@ -1002,7 +1002,8 @@ function htmlRelatorio(){
   const nomeMarca=function(o){ const k=chaveDaMarca(o.marca); return (k&&mapa[k])?mapa[k].nome:'(sem marca)'; };
   const noPeriodo=function(dia){ return !!dia && (!p.de||dia>=p.de) && (!p.ate||dia<=p.ate); };
   const passaImp=function(o){ return _rel.impedimento==='sem' ? !impedimentoDe(o.impedimento) : (!_rel.impedimento||o.impedimento===_rel.impedimento); };
-  const passaFiltro=function(o){ return (!_rel.marca||nomeMarca(o)===_rel.marca) && (!_rel.vendedor||o.vendedor===_rel.vendedor) && passaImp(o); };
+  const passaTemp=function(o){ return _rel.temperatura==='sem' ? !temperatura(o.temperatura) : (!_rel.temperatura||o.temperatura===_rel.temperatura); };
+  const passaFiltro=function(o){ return (!_rel.marca||nomeMarca(o)===_rel.marca) && (!_rel.vendedor||o.vendedor===_rel.vendedor) && passaImp(o) && passaTemp(o); };
   const base=ativos().filter(passaFiltro);
   const doPer=base.filter(function(o){ return noPeriodo(String(o.dataOrcamento||'').slice(0,10)); });
   const semData=base.filter(function(o){ return !o.dataOrcamento; });
@@ -1098,7 +1099,7 @@ function htmlRelatorio(){
 
   // Vindos da Daluminium: pela data em que foram lançados lá. Com filtro de marca ou
   // vendedor, só os que já estão no funil da Solutio (é lá que ficam marca e vendedor).
-  const comFiltro=!!(_rel.marca||_rel.vendedor||_rel.impedimento);
+  const comFiltro=!!(_rel.marca||_rel.vendedor||_rel.impedimento||_rel.temperatura);
   const dalPer=((dal&&dal.orcamentos)||[]).filter(function(o){
     if(!noPeriodo(diaPV(o.criadoEm))) return false;
     if(!comFiltro) return true;
@@ -1116,11 +1117,12 @@ function htmlRelatorio(){
     htmlPeriodo(_rel,'mudarRelatorio',false)+
     '<select onchange="mudarRelatorio(\'marca\',this.value)">'+opt('','Todas as marcas',_rel.marca)+nomesMarcas.map(function(x){ return opt(x,x,_rel.marca); }).join('')+'</select>'+
     '<select onchange="mudarRelatorio(\'vendedor\',this.value)">'+opt('','Todos os vendedores',_rel.vendedor)+Object.keys(vends).sort().map(function(x){ return opt(x,x,_rel.vendedor); }).join('')+'</select>'+
+    '<select onchange="mudarRelatorio(\'temperatura\',this.value)">'+opt('','Todas as temperaturas',_rel.temperatura)+TEMPERATURAS.concat([{id:'sem',nome:'Sem marcação'}]).map(function(t){ return opt(t.id,(t.icone?t.icone+' ':'')+t.nome,_rel.temperatura); }).join('')+'</select>'+
     '<select onchange="mudarRelatorio(\'impedimento\',this.value)">'+opt('','Todos os impedimentos',_rel.impedimento)+IMPEDIMENTOS.concat([{id:'sem',nome:'Sem impedimento marcado'}]).map(function(i){ return opt(i.id,i.nome,_rel.impedimento); }).join('')+'</select>'+
     '<span class="esp"></span><button class="btn" onclick="window.print()">Imprimir / PDF</button></div>';
 
   const timbre='<div class="timbre"><img alt="Solutio Representações" src="'+LOGO_RELATORIO+'"><div><b>Relatório de orçamentos — '+esc(nomePer)+'</b>'+
-    esc([_rel.marca,_rel.vendedor,_rel.impedimento?('Impedimento: '+(_rel.impedimento==='sem'?'sem marcação':(impedimentoDe(_rel.impedimento)||{nome:''}).nome)):''].filter(Boolean).join(' · ')||'Todas as marcas e vendedores')+' · '+esc(faixa)+' · emitido em '+new Date().toLocaleDateString('pt-BR')+' por '+esc(eu.n)+'</div></div>';
+    esc([_rel.marca,_rel.vendedor,_rel.temperatura?('Temperatura: '+(_rel.temperatura==='sem'?'sem marcação':(temperatura(_rel.temperatura)||{nome:''}).nome)):'',_rel.impedimento?('Impedimento: '+(_rel.impedimento==='sem'?'sem marcação':(impedimentoDe(_rel.impedimento)||{nome:''}).nome)):''].filter(Boolean).join(' · ')||'Todas as marcas e vendedores')+' · '+esc(faixa)+' · emitido em '+new Date().toLocaleDateString('pt-BR')+' por '+esc(eu.n)+'</div></div>';
 
   return timbre+barra+
     (semData.length?'<div class="aviso">'+semData.length+' orçamento(s) ('+moeda(soma(semData))+') estão <b>sem data</b> e não entram nestes números. <a href="#" onclick="filtro.periodo=\'semdata\';irPara(\'lista\');return false">Preencher agora</a></div>':'')+
