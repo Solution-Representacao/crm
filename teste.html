@@ -325,7 +325,7 @@ const ETAPAS=[
 const MESES=['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];
 
 let cracha='', eu=null, dados={orcamentos:[]}, versao=0, dal=null, vista='funil', fichaId=null;
-const filtro={busca:'',periodo:'tudo',de:'',ate:'',marca:'',vendedor:'',situacao:'',semData:false,temperatura:''};
+const filtro={busca:'',periodo:'tudo',de:'',ate:'',marca:'',vendedor:'',situacao:'',semData:false,temperatura:'',impedimento:''};
 // Temperatura do orçamento (08/12/2026, pedido da Solutio): quente, morno ou frio.
 const TEMPERATURAS=[
   {id:'frio',nome:'Frio',icone:'❄️',cor:'#2F80ED'},
@@ -562,6 +562,9 @@ function barraFiltros(comNovo){
     sel('vendedor','Todos os vendedores',pega('vendedor'),filtro.vendedor)+
     '<select onchange="filtro.temperatura=this.value;render()"><option value="">Todas as temperaturas</option>'+
       TEMPERATURAS.concat([{id:'sem',nome:'Sem marcação'}]).map(function(t){ return '<option value="'+t.id+'"'+(filtro.temperatura===t.id?' selected':'')+'>'+(t.icone?t.icone+' ':'')+t.nome+'</option>'; }).join('')+'</select>'+
+    // Impedimento (16/12/2026): lista fixa + "Sem impedimento marcado" para achar os que faltam.
+    '<select onchange="filtro.impedimento=this.value;render()"><option value="">Todos os impedimentos</option>'+
+      IMPEDIMENTOS.concat([{id:'sem',nome:'Sem impedimento marcado'}]).map(function(i){ return '<option value="'+esc(i.id)+'"'+(filtro.impedimento===i.id?' selected':'')+'>'+esc(i.nome)+'</option>'; }).join('')+'</select>'+
     '<label style="font-size:13px;display:flex;gap:5px;align-items:center"><input type="checkbox"'+(filtro.semData?' checked':'')+' onchange="filtro.semData=this.checked;render()"> Só sem data</label>'+
     '<span class="esp"></span>'+
     (comNovo&&podeAlterar()?'<button class="btn btn-p" onclick="abrirFicha()">+ Novo orçamento</button>':'')+
@@ -576,6 +579,7 @@ function filtrados(){
     if(filtro.vendedor && o.vendedor!==filtro.vendedor) return false;
     if(filtro.semData && o.dataOrcamento) return false;
     if(filtro.temperatura==='sem' ? !!temperatura(o.temperatura) : (filtro.temperatura && o.temperatura!==filtro.temperatura)) return false;
+    if(filtro.impedimento==='sem' ? !!impedimentoDe(o.impedimento) : (filtro.impedimento && o.impedimento!==filtro.impedimento)) return false;
     if(b && [o.cliente,o.produto,o.profissional,o.marca,o.vendedor,o.cidade].join(' ').toLowerCase().indexOf(b)<0) return false;
     return true;
   });
