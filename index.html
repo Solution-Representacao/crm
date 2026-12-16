@@ -599,12 +599,14 @@ function irPara(v){
 function render(){
   preencherSugestoes();
   const c=$('conteudo');
+  const ativo=document.activeElement, idAtivo=(ativo&&ativo.id&&/^busca-/.test(ativo.id))?ativo.id:'', pos=idAtivo?ativo.selectionStart:0;
   if(vista==='funil') c.innerHTML=htmlFunil();
   else if(vista==='lista') c.innerHTML=htmlLista();
   else if(vista==='dal') c.innerHTML=htmlDal();
   else if(vista==='relatorio') c.innerHTML=htmlRelatorio();
   else if(vista==='usuarios'){ c.innerHTML='<div class="vazio">Carregando…</div>'; renderUsuarios(); }
   else if(vista==='acessos'){ c.innerHTML='<div class="vazio">Carregando…</div>'; renderAcessos(); }
+  if(idAtivo && $(idAtivo)){ const b=$(idAtivo); b.focus(); try{ b.setSelectionRange(pos,pos); }catch(e){} }
 }
 function preencherSugestoes(){
   const pega=function(campo){ const m={}; ativos().forEach(function(o){ if(o[campo]) m[o[campo]]=1; }); return Object.keys(m).sort(); };
@@ -649,7 +651,7 @@ function barraFiltros(comNovo,comImp){
     lista.map(function(x){return '<option'+(x===val?' selected':'')+'>'+esc(x)+'</option>';}).join('')+'</select>'; };
   const pega=function(campo){ const m={}; ativos().forEach(function(o){ if(o[campo]) m[o[campo]]=1; }); return Object.keys(m).sort(); };
   return '<div class="barra">'+
-    '<input placeholder="Buscar cliente, produto, profissional…" value="'+esc(filtro.busca)+'" oninput="filtro.busca=this.value;clearTimeout(window._tb);window._tb=setTimeout(render,250)" style="min-width:220px">'+
+    '<input id="busca-filtro" placeholder="Buscar cliente, produto, profissional…" value="'+esc(filtro.busca)+'" oninput="filtro.busca=this.value;clearTimeout(window._tb);window._tb=setTimeout(render,250)" style="min-width:220px">'+
     htmlPeriodo(filtro,'mudarPeriodoLista',true)+sel('marca','Todas as marcas',listaDeMarcas(),filtro.marca)+
     sel('vendedor','Todos os vendedores',pega('vendedor'),filtro.vendedor)+
     '<select onchange="filtro.temperatura=this.value;render()"><option value="">Todas as temperaturas</option>'+
@@ -995,7 +997,7 @@ const LOGO_RELATORIO='data:image/svg+xml;base64,PHN2ZyBpZD0iTGF5ZXJfMSIgZGF0YS1u
 // ---- RELATÓRIO (16/12/2026, no modelo do CRM da Daluminium e do PDF "Relatorio CRM Solutio") ----
 // O período, a marca e o vendedor valem para TODAS as partes. Contas pela data do
 // orçamento; "Vindos da Daluminium" pela data em que foram lançados lá.
-let _rel={periodo:'ano',de:'',ate:'',mes:'',anoSel:'',marca:'',vendedor:'',impedimento:'',temperatura:''};
+let _rel={periodo:'ano',de:'',ate:'',mes:'',anoSel:'',marca:'',vendedor:'',impedimento:'',temperatura:'',busca:''};
 function mudarRelatorio(campo,valor){
   if(['periodo','de','ate','mes','anoSel'].indexOf(campo)>=0){ mudarPeriodo(_rel,campo,valor); return; }
   _rel[campo]=valor; render();
@@ -1007,7 +1009,9 @@ function htmlRelatorio(){
   const noPeriodo=function(dia){ return !!dia && (!p.de||dia>=p.de) && (!p.ate||dia<=p.ate); };
   const passaImp=function(o){ return _rel.impedimento==='sem' ? !impedimentoDe(o.impedimento) : (!_rel.impedimento||o.impedimento===_rel.impedimento); };
   const passaTemp=function(o){ return _rel.temperatura==='sem' ? !temperatura(o.temperatura) : (!_rel.temperatura||o.temperatura===_rel.temperatura); };
-  const passaFiltro=function(o){ return (!_rel.marca||nomeMarca(o)===_rel.marca) && (!_rel.vendedor||o.vendedor===_rel.vendedor) && passaImp(o) && passaTemp(o); };
+  const termo=String(_rel.busca||'').trim().toLowerCase();
+  const passaBusca=function(o){ return !termo || [o.cliente,o.produto,o.profissional,o.marca,o.vendedor,o.cidade,textoDoImpedimento(o)].join(' ').toLowerCase().indexOf(termo)>=0; };
+  const passaFiltro=function(o){ return (!_rel.marca||nomeMarca(o)===_rel.marca) && (!_rel.vendedor||o.vendedor===_rel.vendedor) && passaImp(o) && passaTemp(o) && passaBusca(o); };
   const base=ativos().filter(passaFiltro);
   const doPer=base.filter(function(o){ return noPeriodo(String(o.dataOrcamento||'').slice(0,10)); });
   const semData=base.filter(function(o){ return !o.dataOrcamento; });
@@ -1103,7 +1107,7 @@ function htmlRelatorio(){
 
   // Vindos da Daluminium: pela data em que foram lançados lá. Com filtro de marca ou
   // vendedor, só os que já estão no funil da Solutio (é lá que ficam marca e vendedor).
-  const comFiltro=!!(_rel.marca||_rel.vendedor||_rel.impedimento||_rel.temperatura);
+  const comFiltro=!!(_rel.marca||_rel.vendedor||_rel.impedimento||_rel.temperatura||termo);
   const dalPer=((dal&&dal.orcamentos)||[]).filter(function(o){
     if(!noPeriodo(diaPV(o.criadoEm))) return false;
     if(!comFiltro) return true;
@@ -1118,6 +1122,7 @@ function htmlRelatorio(){
   const nomesMarcas=listaDeMarcas();
   const vends={}; ativos().forEach(function(o){ if(o.vendedor) vends[o.vendedor]=1; });
   const barra='<div class="barra">'+
+    '<input id="busca-rel" placeholder="Buscar cliente, produto, profissional…" value="'+esc(_rel.busca)+'" oninput="_rel.busca=this.value;clearTimeout(window._tbr);window._tbr=setTimeout(render,250)" style="min-width:220px">'+
     htmlPeriodo(_rel,'mudarRelatorio',false)+
     '<select onchange="mudarRelatorio(\'marca\',this.value)">'+opt('','Todas as marcas',_rel.marca)+nomesMarcas.map(function(x){ return opt(x,x,_rel.marca); }).join('')+'</select>'+
     '<select onchange="mudarRelatorio(\'vendedor\',this.value)">'+opt('','Todos os vendedores',_rel.vendedor)+Object.keys(vends).sort().map(function(x){ return opt(x,x,_rel.vendedor); }).join('')+'</select>'+
@@ -1126,7 +1131,7 @@ function htmlRelatorio(){
     '<span class="esp"></span><button class="btn" onclick="window.print()">Imprimir / PDF</button></div>';
 
   const timbre='<div class="timbre"><img alt="Solutio Representações" src="'+LOGO_RELATORIO+'"><div><b>Relatório de orçamentos — '+esc(nomePer)+'</b>'+
-    esc([_rel.marca,_rel.vendedor,_rel.temperatura?('Temperatura: '+(_rel.temperatura==='sem'?'sem marcação':(temperatura(_rel.temperatura)||{nome:''}).nome)):'',_rel.impedimento?('Impedimento: '+(_rel.impedimento==='sem'?'sem marcação':(impedimentoDe(_rel.impedimento)||{nome:''}).nome)):''].filter(Boolean).join(' · ')||'Todas as marcas e vendedores')+' · '+esc(faixa)+' · emitido em '+new Date().toLocaleDateString('pt-BR')+' por '+esc(eu.n)+'</div></div>';
+    esc([termo?('Busca: "'+String(_rel.busca).trim()+'"'):'',_rel.marca,_rel.vendedor,_rel.temperatura?('Temperatura: '+(_rel.temperatura==='sem'?'sem marcação':(temperatura(_rel.temperatura)||{nome:''}).nome)):'',_rel.impedimento?('Impedimento: '+(_rel.impedimento==='sem'?'sem marcação':(impedimentoDe(_rel.impedimento)||{nome:''}).nome)):''].filter(Boolean).join(' · ')||'Todas as marcas e vendedores')+' · '+esc(faixa)+' · emitido em '+new Date().toLocaleDateString('pt-BR')+' por '+esc(eu.n)+'</div></div>';
 
   return timbre+barra+
     (semData.length?'<div class="aviso">'+semData.length+' orçamento(s) ('+moeda(soma(semData))+') estão <b>sem data</b> e não entram nestes números. <a href="#" onclick="filtro.periodo=\'semdata\';irPara(\'lista\');return false">Preencher agora</a></div>':'')+
