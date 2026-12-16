@@ -643,7 +643,7 @@ function htmlPeriodo(c,fn,comSemData){
   const resumo=per==='semdata'?'só os orçamentos sem data':(per==='pers'&&!c.de&&!c.ate)?'escolha "De", "Até" ou os dois':textoDaFaixa(periodoDe(c));
   return sel+extra+(per==='tudo'?'':'<span class="chip-periodo">'+esc(resumo)+'<button type="button" class="x" title="Limpar o período" onclick="'+fn+'(\'periodo\',\'tudo\')">×</button></span>');
 }
-// comImp: só o Funil mostra o filtro de Impedimento (pedido do Ander, 16/12/2026); a Lista não.
+// comImp: Funil e Lista mostram o filtro de Impedimento (pedido do Ander, 16/12/2026).
 function barraFiltros(comNovo,comImp){
   const sel=function(id,rot,lista,val){ return '<select onchange="filtro.'+id+'=this.value;render()"><option value="">'+rot+'</option>'+
     lista.map(function(x){return '<option'+(x===val?' selected':'')+'>'+esc(x)+'</option>';}).join('')+'</select>'; };
@@ -886,9 +886,9 @@ async function apagarAnexo(anexoId){
 
 // ---------- lista ----------
 function htmlLista(){
-  const l=filtrados().slice().sort(function(a,b){ return String(b.dataOrcamento||'9999').localeCompare(String(a.dataOrcamento||'9999')); });
+  const l=filtrados(true).slice().sort(function(a,b){ return String(b.dataOrcamento||'9999').localeCompare(String(a.dataOrcamento||'9999')); });
   const soma=l.reduce(function(s,o){return s+(Number(o.valor)||0);},0);
-  return barraFiltros(true)+'<div class="tabela-caixa"><table><thead><tr><th>Data</th><th>Cliente</th><th>Produto</th><th>Marca</th><th>Profissional</th><th>Vendedor</th>'+(nivel()>=NIVEL.gerente?'<th>Responsável</th>':'')+'<th>Etapa</th><th class="num">Valor</th><th>Prazo</th><th>Impedimento</th></tr></thead><tbody>'+
+  return barraFiltros(true,true)+'<div class="tabela-caixa"><table><thead><tr><th>Data</th><th>Cliente</th><th>Produto</th><th>Marca</th><th>Profissional</th><th>Vendedor</th>'+(nivel()>=NIVEL.gerente?'<th>Responsável</th>':'')+'<th>Etapa</th><th class="num">Valor</th><th>Prazo</th><th>Impedimento</th></tr></thead><tbody>'+
     (l.length?l.map(function(o){
       const t=temperatura(o.temperatura);
       return '<tr class="clic" onclick="abrirFicha(\''+esc(o.id)+'\')"><td>'+(o.dataOrcamento?dataBR(o.dataOrcamento):'<span class="etq etq-semdata">sem data</span>')+'</td><td>'+(t?'<span title="'+t.nome+'">'+t.icone+'</span> ':'')+esc(o.cliente)+'</td><td>'+esc(o.produto)+'</td><td>'+esc(o.marca)+'</td><td>'+esc(o.profissional)+'</td><td>'+esc(o.vendedor)+'</td>'+(nivel()>=NIVEL.gerente?'<td>'+(o.dono?esc(nomeDoDono(o.dono)):'<i class="dica">sem responsável</i>')+'</td>':'')+'<td>'+esc(etapa(o.etapa).nome)+'</td><td class="num">'+moeda(o.valor)+'</td><td>'+esc(o.prazo)+'</td><td>'+(textoDoImpedimento(o)?'<span class="pilula">'+esc(textoDoImpedimento(o))+'</span>':'')+'</td></tr>';
