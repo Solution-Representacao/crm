@@ -60,8 +60,10 @@ button,input,select,textarea{font:inherit;color:inherit}
   display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-size:13px;line-height:1}
 button.temp:hover{outline:2px solid var(--grafite)}
 span.temp{cursor:inherit}
-.temp-frio,.temp-morno,.temp-quente,.temp-fervendo{border-left:0}
-.temp-frio{background:#2F80ED}.temp-morno{background:#F2C200}.temp-quente{background:#F2711C}.temp-fervendo{background:#C0141B}
+.temp-frio,.temp-morno,.temp-quente{border-left:0}
+.temp-frio{background:#2F80ED}.temp-morno{background:#F2C200}.temp-quente{background:#F2711C}
+.falta{border-color:var(--vermelho)!important;background:var(--vermelho-cl)!important}
+.chip-periodo .x{border:0;background:none;cursor:pointer;color:inherit;font:inherit;padding:0 0 0 6px}
 .temp-menu{position:fixed;z-index:70;background:#fff;border-radius:8px;box-shadow:0 4px 18px rgba(0,0,0,.22);padding:6px;display:flex;flex-direction:column;gap:2px;min-width:170px}
 .temp-menu button{display:flex;align-items:center;gap:9px;border:0;background:none;padding:7px 10px;border-radius:6px;cursor:pointer;font:inherit;text-align:left}
 .temp-menu button:hover,.temp-menu button.on{background:var(--areia-cl)}
@@ -126,6 +128,7 @@ h2{font-size:16px;margin:18px 0 10px}
 .parado{color:var(--vermelho)}
 .pilula{display:inline-block;font-size:11px;padding:1px 8px;border-radius:10px;background:#EFE8F5;color:#5B3F7A}
 .chip-periodo{font-size:12px;color:var(--verde);border:1px solid var(--verde);border-radius:12px;padding:4px 10px;background:var(--verde-cl)}
+.periodo-on{border-color:var(--verde)!important;background:var(--verde-cl)!important}
 @media print{.topo,.abas,.barra,.faixa-teste,.aviso{display:none!important}body{background:#fff;font-size:12px}.cartao,.tabela-caixa{box-shadow:none}
 .conteudo{padding:0 0 0 22px;border-left:1.5px solid var(--vinho);max-width:none}
 .timbre{display:flex;justify-content:space-between;align-items:flex-end;margin:0 0 18px -22px;padding:0 0 12px 22px;border-bottom:1px solid var(--areia)}
@@ -180,27 +183,27 @@ th{position:static}h2{break-after:avoid}tr{break-inside:avoid}
       <div class="grade">
         <div class="fg"><label for="f-data">Data do orçamento</label><input id="f-data" type="date">
           <span class="dica">Pode ser uma data antiga. É ela que conta no relatório mês a mês.</span></div>
-        <div class="fg"><label for="f-etapa">Etapa</label><select id="f-etapa" onchange="mostrarMotivo()"></select></div>
+        <div class="fg"><label for="f-etapa">Etapa *</label><select id="f-etapa" onchange="mostrarMotivo()"></select></div>
         <div class="fg"><label for="f-temp">Temperatura</label><select id="f-temp">
-          <option value="">— sem marcação —</option><option value="frio">❄️ Frio</option><option value="morno">⛅ Morno</option><option value="quente">🔥 Quente</option><option value="fervendo">🔥🔥 Fervendo</option></select></div>
-        <div class="fg"><label for="f-impedimento">Impedimento</label><select id="f-impedimento" onchange="mostrarMotivo()"></select>
-          <span class="dica">Obrigatório em Proposta e Negociação ("Nenhum" vale).</span></div>
+          <option value="">— sem marcação —</option><option value="frio">❄️ Frio</option><option value="morno">⛅ Morno</option><option value="quente">🔥 Quente</option></select></div>
         <div class="fg"><label for="f-cliente">Cliente *</label><input id="f-cliente" maxlength="120"></div>
         <div class="fg"><label for="f-telefone">Telefone</label><div style="display:flex;gap:6px"><input id="f-telefone" maxlength="40" inputmode="tel"><button type="button" class="btn" onclick="mandarWhatsApp($('f-telefone').value,$('f-cliente').value)">WhatsApp</button></div></div>
         <div class="fg"><label for="f-produto">Produto</label><input id="f-produto" maxlength="120" list="dl-produtos"></div>
-        <div class="fg"><label for="f-marca">Marca</label><input id="f-marca" maxlength="60" list="dl-marcas"></div>
-        <div class="fg"><label for="f-valor">Valor (R$)</label><input id="f-valor" inputmode="decimal" placeholder="0,00"></div>
+        <div class="fg"><label for="f-marca">Marca *</label><input id="f-marca" maxlength="60" list="dl-marcas"></div>
+        <div class="fg"><label for="f-valor">Valor (R$) *</label><input id="f-valor" inputmode="decimal" placeholder="0,00"></div>
         <div class="fg"><label for="f-vendedor">Vendedor(a)</label><input id="f-vendedor" maxlength="60" list="dl-vendedores"></div>
         <div class="fg" id="fg-dono"><label for="f-dono">Responsável no sistema</label><select id="f-dono"></select>
           <span class="dica">O funcionário só vê os orçamentos em que ele é o responsável.</span></div>
         <div class="fg"><label for="f-profissional">Profissional (arquiteto)</label><input id="f-profissional" maxlength="80" list="dl-profissionais"></div>
         <div class="fg"><label for="f-prazo">Prazo previsto</label><input id="f-prazo" maxlength="60" placeholder="ex.: Dezembro/Janeiro"></div>
+        <div class="fg"><label for="f-impedimento">Impedimento *</label><select id="f-impedimento" onchange="mostrarMotivo()"></select>
+          <span class="dica">Obrigatório em Proposta e Negociação ("Nenhum" vale).</span></div>
+        <div class="fg oculto" id="fg-imp-outro"><label for="f-imp-outro">Qual? *</label><input id="f-imp-outro" maxlength="60" placeholder="ex.: licitação"></div>
         <div class="fg"><label for="f-cidade">Município</label><input id="f-cidade" maxlength="60"></div>
         <div class="fg"><label for="f-uf">UF</label><input id="f-uf" maxlength="2" style="text-transform:uppercase"></div>
-        <div class="fg l2"><label for="f-situacao">Situação / próximo passo</label><input id="f-situacao" maxlength="160" placeholder="ex.: Aguardando devolutiva"></div>
-        <div class="fg l2 oculto" id="fg-imp-outro"><label for="f-imp-outro">Qual impedimento?</label><input id="f-imp-outro" maxlength="60" placeholder="ex.: licitação"></div>
         <div class="fg l2 oculto" id="fg-motivo"><label for="f-motivo">Motivo da perda</label><input id="f-motivo" maxlength="160"></div>
-        <div class="fg l2"><label for="f-nota">Anotar contato</label><textarea id="f-nota" maxlength="1000" placeholder="O que foi conversado (fica no histórico, com data e nome)"></textarea></div>
+        <div class="fg l2"><label for="f-contexto">Contextualização</label><textarea id="f-contexto" maxlength="2000" rows="4" placeholder="O que o cliente quer, o que já foi feito e o que está pendente"></textarea>
+          <span class="dica">Fica salva no orçamento. Cada mudança entra no histórico, com data e nome.</span></div>
       </div>
       <h2 id="f-anexos-titulo" style="margin-top:14px">Anexos</h2>
       <div id="f-anexos"></div>
@@ -208,6 +211,7 @@ th{position:static}h2{break-after:avoid}tr{break-inside:avoid}
         <label class="btn">📎 Anexar arquivo<input type="file" id="f-arquivo" multiple accept=".pdf,.jpg,.jpeg,.png,.webp,.gif,.heic,.xls,.xlsx,.csv,.doc,.docx" style="display:none" onchange="anexarArquivos(this.files)"></label>
         <span class="dica" id="f-anexo-msg">PDF, imagem/print, planilha ou Word, até 10 MB cada.</span>
       </div>
+      <h2 id="f-hist-titulo" style="margin-top:14px">Histórico</h2>
       <div class="notas" id="f-notas"></div>
       <div class="dica" id="f-quem" style="margin-top:10px"></div>
     </div>
@@ -325,26 +329,28 @@ const ETAPAS=[
 const MESES=['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];
 
 let cracha='', eu=null, dados={orcamentos:[]}, versao=0, dal=null, vista='funil', fichaId=null;
-const filtro={busca:'',periodo:'tudo',de:'',ate:'',marca:'',vendedor:'',situacao:'',semData:false,temperatura:'',impedimento:''};
+const filtro={busca:'',periodo:'tudo',de:'',ate:'',mes:'',anoSel:'',marca:'',vendedor:'',temperatura:''};
 // Temperatura do orçamento (08/12/2026, pedido da Solutio): quente, morno ou frio.
+// "Fervendo" saiu em 16/12/2026: os que eram Fervendo viraram Quente (ajustarDadosAntigos).
 const TEMPERATURAS=[
   {id:'frio',nome:'Frio',icone:'❄️',cor:'#2F80ED'},
   {id:'morno',nome:'Morno',icone:'⛅',cor:'#F2C200'},
-  {id:'quente',nome:'Quente',icone:'🔥',cor:'#F2711C'},
-  {id:'fervendo',nome:'Fervendo',icone:'🔥🔥',cor:'#C0141B'}
+  {id:'quente',nome:'Quente',icone:'🔥',cor:'#F2711C'}
 ];
 function temperatura(id){ return TEMPERATURAS.find(function(t){ return t.id===id; })||null; }
 // Impedimento (16/12/2026, igual ao CRM da Daluminium + "Concorrência" e "Outros").
 // Lista fixa; "Outros" pede um texto curto (impedimentoOutro). Campo opcional no JSON.
 const IMPEDIMENTOS=[
-  {id:'preco',        nome:'Preço / desconto'},
-  {id:'prazo',        nome:'Prazo de entrega'},
-  {id:'infotecnica',  nome:'Falta informação técnica'},
-  {id:'concorrencia', nome:'Concorrência'},
-  {id:'semresposta',  nome:'Cliente sem resposta'},
-  {id:'aguardando',   nome:'Aguardando cliente'},
-  {id:'outros',       nome:'Outros'},
-  {id:'nenhum',       nome:'Nenhum'}
+  {id:'preco',          nome:'Preço / desconto'},
+  {id:'prazo',          nome:'Prazo de entrega'},
+  {id:'demora',         nome:'Demora'},
+  {id:'concorrencia',   nome:'Concorrência'},
+  {id:'mudancaprojeto', nome:'Mudança de projeto'},
+  {id:'infotecnica',    nome:'Falta informação técnica'},
+  {id:'semresposta',    nome:'Cliente sem resposta'},
+  {id:'aguardando',     nome:'Aguardando cliente'},
+  {id:'outros',         nome:'Outros'},
+  {id:'nenhum',         nome:'Nenhum'}
 ];
 function impedimentoDe(id){ return IMPEDIMENTOS.find(function(x){ return x.id===id; })||null; }
 function textoDoImpedimento(o){
@@ -359,8 +365,15 @@ const MARCAS_OFICIAIS=[
   {nome:'Formento',        chaves:['formento']},
   {nome:'OspeFloor',       chaves:['ospefloor','ospe']},
   {nome:'ProjetoAlumínio', chaves:['projetoaluminio']},
-  {nome:'ESAF',            chaves:['esaf']}
+  {nome:'ESAF',            chaves:['esaf']},
+  {nome:'Manufatti',       chaves:['manufatti']},
+  {nome:'Colê',            chaves:['cole']},
+  {nome:'Tresuno',         chaves:['tresuno']},
+  {nome:'RinoFlex',        chaves:['rinoflex','rino']},
+  {nome:'Grupo Placar',    chaves:['grupoplacar','placar']}
 ];
+// As 11 marcas do site (16/12/2026). Aparecem sempre no filtro e na ficha.
+const MARCAS=MARCAS_OFICIAIS.map(function(m){ return m.nome; });
 function chaveDaMarca(t){
   const k=String(t||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');
   if(!k) return '';
@@ -382,6 +395,22 @@ function mapaDasMarcas(lista){
   });
   return m;
 }
+// Marcas oficiais + as que já estão nos orçamentos, sem repetir grafia (ordem alfabética).
+function listaDeMarcas(){
+  const mapa=mapaDasMarcas(ativos()), vistos={}, l=[];
+  MARCAS.forEach(function(nome){ vistos[chaveDaMarca(nome)]=1; l.push(nome); });
+  Object.keys(mapa).forEach(function(k){ if(!vistos[k]){ vistos[k]=1; l.push(mapa[k].nome); } });
+  return l.sort(function(a,b){ return a.localeCompare(b,'pt-BR'); });
+}
+// Orçamentos com marca oficial escrita de outro jeito ("arkos" em vez de "Arkos Brasil").
+function marcasForaDoPadrao(){
+  return ativos().filter(function(o){ const k=chaveDaMarca(o.marca); return k.charAt(0)==='#' && String(o.marca).trim()!==k.slice(1); });
+}
+// Campos obrigatórios (16/12/2026): Etapa, Valor > 0, Marca e, em Proposta/Negociação, Impedimento.
+function etapaValida(id){ return ETAPAS.some(function(e){ return e.id===id; }); }
+function faltaObrigatorio(o){
+  return !etapaValida(o.etapa) || !(Number(o.valor)>0) || !String(o.marca||'').trim() || (etapa(o.etapa).tipo==='aberto' && !impedimentoDe(o.impedimento));
+}
 // Datas no fuso de Porto Velho ('AAAA-MM-DD'). Data sem hora fica como está.
 function diaPV(iso){
   const s=String(iso||''); if(/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
@@ -389,16 +418,39 @@ function diaPV(iso){
 }
 function hojePV(){ return diaPV(new Date().toISOString()); }
 function somaDias(dia,n){ const d=new Date(dia+'T12:00:00Z'); d.setUTCDate(d.getUTCDate()+n); return d.toISOString().slice(0,10); }
-// Período do relatório (mesmas opções do CRM da Daluminium). de/ate vazios = sem limite.
-const PERIODOS=[['mes','Este mês'],['mespassado','Mês passado'],['90','Últimos 90 dias'],['ano','Este ano'],['tudo','Tudo'],['pers','Escolher datas…']];
+// Período (16/12/2026, prompt mestre): o mesmo seletor na Lista, no Funil e no Relatório,
+// pela data do orçamento. Fuso de Porto Velho (= Manaus, UTC-4 sem horário de verão);
+// datas comparadas como texto AAAA-MM-DD. de/ate vazios = sem limite.
+const PERIODOS=[['tudo','Todos os períodos',''],['hoje','Hoje',''],['7','Últimos 7 dias',''],['30','Últimos 30 dias',''],
+  ['60','Últimos 60 dias',''],['90','Últimos 90 dias',''],['12m','Últimos 12 meses',''],
+  ['mes','Escolher mês…','Escolher'],['ano','Escolher ano…','Escolher'],['pers','Personalizado…','Escolher'],['semdata','Sem data','Outros']];
 function periodoDe(c){
-  const hoje=hojePV(), mes=hoje.slice(0,7);
-  if(c.periodo==='mes') return {de:mes+'-01',ate:hoje};
-  if(c.periodo==='mespassado'){ const fim=somaDias(mes+'-01',-1); return {de:fim.slice(0,7)+'-01',ate:fim}; }
-  if(c.periodo==='90') return {de:somaDias(hoje,-89),ate:hoje};
-  if(c.periodo==='ano') return {de:hoje.slice(0,4)+'-01-01',ate:hoje};
-  if(c.periodo==='tudo') return {de:'',ate:''};
-  return {de:c.de||'',ate:c.ate||''};
+  const hoje=hojePV(), per=c.periodo||'tudo';
+  if(per==='hoje') return {de:hoje,ate:hoje};
+  if(/^\d+$/.test(per)) return {de:somaDias(hoje,1-Number(per)),ate:hoje};
+  if(per==='12m') return {de:somaDias((Number(hoje.slice(0,4))-1)+hoje.slice(4),1),ate:hoje};
+  if(per==='mes'){ const m=/^\d{4}-\d{2}$/.test(c.mes||'')?c.mes:hoje.slice(0,7); return {de:m+'-01',ate:somaDias(somaDias(m+'-28',5).slice(0,7)+'-01',-1)}; }
+  if(per==='ano'){ const a=/^\d{4}$/.test(c.anoSel||'')?c.anoSel:hoje.slice(0,4); return {de:a+'-01-01',ate:a+'-12-31'}; }
+  if(per==='pers') return {de:c.de||'',ate:c.ate||''};
+  return {de:'',ate:''};
+}
+function textoDaFaixa(p){
+  if(p.de&&p.ate) return p.de===p.ate?dataBR(p.de):dataBR(p.de)+' a '+dataBR(p.ate);
+  if(p.de) return 'a partir de '+dataBR(p.de);
+  if(p.ate) return 'até '+dataBR(p.ate);
+  return 'todas as datas';
+}
+function nomeDoPeriodo(c){
+  const per=c.periodo||'tudo';
+  if(per==='mes'){ const p=periodoDe(c); return MESES[Number(p.de.slice(5,7))-1]+'/'+p.de.slice(0,4); }
+  if(per==='ano') return 'Ano '+periodoDe(c).de.slice(0,4);
+  if(per==='pers') return textoDaFaixa(periodoDe(c));
+  const x=PERIODOS.find(function(x){ return x[0]===per; }); return x?x[1]:'';
+}
+function anosComDados(){
+  const m={}; m[hojePV().slice(0,4)]=1;
+  ativos().forEach(function(o){ const a=String(o.dataOrcamento||'').slice(0,4); if(/^\d{4}$/.test(a)) m[a]=1; });
+  return Object.keys(m).sort().reverse();
 }
 function diasDesde(dia,hoje){ return Math.max(0,Math.round((Date.parse(hoje)-Date.parse(dia))/864e5)); }
 
@@ -465,6 +517,30 @@ function sair(venceu){
   $('tela-app').classList.add('oculto'); $('tela-login').classList.remove('oculto');
   if(venceu===true) $('l-msg').textContent='Sua sessão venceu. Entre de novo.';
 }
+// Ajustes de 16/12/2026, feitos uma vez, só por gerente/admin (que veem todos os orçamentos).
+// É uma gravação comum: a versão de antes fica guardada sozinha na tabela `copias` do banco.
+// 1) Temperatura "Fervendo" vira "Quente".  2) O texto antigo de "Situação" vai para a
+// Contextualização (o campo `situacao` não é apagado). Cada orçamento ganha uma linha no histórico.
+async function ajustarDadosAntigos(){
+  if(nivel()<NIVEL.gerente) return;
+  const feito=!!(dados.ajustes&&dados.ajustes.situacaoParaContexto);
+  const fervendo=(dados.orcamentos||[]).some(function(o){ return o&&o.temperatura==='fervendo'; });
+  if(feito && !fervendo) return;
+  await alterar(function(base){
+    base.ajustes=base.ajustes||{};
+    const levar=!base.ajustes.situacaoParaContexto;
+    let mudou=false;
+    base.orcamentos.forEach(function(o){
+      if(!o) return;
+      const nota=function(t){ if(!Array.isArray(o.notas)) o.notas=[]; o.notas.push({quando:agora(),quem:'Sistema',texto:t}); mudou=true; };
+      if(o.temperatura==='fervendo'){ o.temperatura='quente'; nota('Temperatura: Fervendo → Quente (ajuste do sistema)'); }
+      const s=String(o.situacao||'').trim();
+      if(levar && s && !String(o.contexto||'').trim()){ o.contexto='(trazido do antigo campo Situação) '+s; nota('Contextualização: texto trazido do antigo campo Situação (ajuste do sistema)'); }
+    });
+    if(levar){ base.ajustes.situacaoParaContexto=agora(); mudou=true; }
+    if(!mudou) return false;
+  });
+}
 async function abrirSistema(){
   $('tela-login').classList.add('oculto'); $('tela-app').classList.remove('oculto');
   $('faixa-teste').classList.toggle('oculto',!NO_TESTE);
@@ -474,6 +550,7 @@ async function abrirSistema(){
   $('conteudo').innerHTML='<div class="vazio">Carregando…</div>';
   await carregar();
   await carregarEquipe();
+  await ajustarDadosAntigos();
   render();
   carregarDal();
 }
@@ -532,25 +609,39 @@ function render(){
 function preencherSugestoes(){
   const pega=function(campo){ const m={}; ativos().forEach(function(o){ if(o[campo]) m[o[campo]]=1; }); return Object.keys(m).sort(); };
   const op=function(l){ return l.map(function(x){return '<option value="'+esc(x)+'">';}).join(''); };
-  $('dl-produtos').innerHTML=op(pega('produto')); $('dl-marcas').innerHTML=op(pega('marca'));
+  $('dl-produtos').innerHTML=op(pega('produto')); $('dl-marcas').innerHTML=op(listaDeMarcas());
   $('dl-vendedores').innerHTML=op(pega('vendedor')); $('dl-profissionais').innerHTML=op(pega('profissional'));
 }
 // ---------- filtros ----------
-// Período no Funil e na Lista (16/12/2026, igual ao "Período" das telas da
-// Daluminium): pela data do orçamento; "Qualquer data" mostra todos.
-function mudarPeriodoLista(campo,valor){
-  filtro[campo]=valor;
-  if(campo==='periodo' && valor==='pers' && !filtro.de){ filtro.de=hojePV().slice(0,7)+'-01'; filtro.ate=hojePV(); }
+// Seletor de período (16/12/2026): `c` é o estado (filtro da Lista/Funil ou _rel do
+// Relatório) e `fn` o nome da função que muda o estado.
+function mudarPeriodo(c,campo,valor){
+  const antes=c[campo]; c[campo]=valor;
+  if(campo==='periodo' && valor==='mes' && !c.mes) c.mes=hojePV().slice(0,7);
+  if(campo==='periodo' && valor==='ano' && !c.anoSel) c.anoSel=hojePV().slice(0,4);
+  if((campo==='de'||campo==='ate') && c.de && c.ate && c.de>c.ate){
+    c[campo]=antes; render();
+    aviso('A data "De" ('+dataBR(campo==='de'?valor:c.de)+') está depois da data "Até" ('+dataBR(campo==='ate'?valor:c.ate)+'). Confira as datas.');
+    return;
+  }
   render();
 }
-function htmlPeriodoLista(){
-  const per=filtro.periodo||'tudo', p=periodoDe({periodo:per,de:filtro.de,ate:filtro.ate});
-  const faixa=(p.de?dataBR(p.de):'o início')+' a '+(p.ate?dataBR(p.ate):'hoje');
-  return '<select onchange="mudarPeriodoLista(\'periodo\',this.value)" title="Pela data do orçamento">'+
-    PERIODOS.map(function(x){ return '<option value="'+x[0]+'"'+(x[0]===per?' selected':'')+'>'+(x[0]==='tudo'?'Qualquer data':x[1])+'</option>'; }).join('')+'</select>'+
-    (per==='pers'
-      ?'<input type="date" value="'+esc(filtro.de)+'" onchange="mudarPeriodoLista(\'de\',this.value)"> até <input type="date" value="'+esc(filtro.ate)+'" onchange="mudarPeriodoLista(\'ate\',this.value)">'
-      :(per==='tudo'?'':'<span class="chip-periodo">'+esc(faixa)+'</span>'));
+function mudarPeriodoLista(campo,valor){ mudarPeriodo(filtro,campo,valor); }
+function htmlPeriodo(c,fn,comSemData){
+  const per=c.periodo||'tudo';
+  let sel='<select onchange="'+fn+'(\'periodo\',this.value)" title="Pela data do orçamento"'+(per!=='tudo'?' class="periodo-on"':'')+'>', grupo='';
+  PERIODOS.forEach(function(x){
+    if(x[0]==='semdata' && !comSemData) return;
+    if(x[2]!==grupo){ sel+=(grupo?'</optgroup>':'')+'<optgroup label="'+x[2]+'">'; grupo=x[2]; }
+    sel+='<option value="'+x[0]+'"'+(x[0]===per?' selected':'')+'>'+x[1]+'</option>';
+  });
+  sel+=(grupo?'</optgroup>':'')+'</select>';
+  let extra='';
+  if(per==='mes') extra='<input type="month" value="'+esc(c.mes)+'" onchange="'+fn+'(\'mes\',this.value)" title="Mês e ano">';
+  if(per==='ano') extra='<select onchange="'+fn+'(\'anoSel\',this.value)">'+anosComDados().map(function(a){ return '<option'+(a===c.anoSel?' selected':'')+'>'+a+'</option>'; }).join('')+'</select>';
+  if(per==='pers') extra='De: <input type="date" value="'+esc(c.de)+'" onchange="'+fn+'(\'de\',this.value)"> Até: <input type="date" value="'+esc(c.ate)+'" onchange="'+fn+'(\'ate\',this.value)">';
+  const resumo=per==='semdata'?'só os orçamentos sem data':(per==='pers'&&!c.de&&!c.ate)?'escolha "De", "Até" ou os dois':textoDaFaixa(periodoDe(c));
+  return sel+extra+(per==='tudo'?'':'<span class="chip-periodo">'+esc(resumo)+'<button type="button" class="x" title="Limpar o período" onclick="'+fn+'(\'periodo\',\'tudo\')">×</button></span>');
 }
 function barraFiltros(comNovo){
   const sel=function(id,rot,lista,val){ return '<select onchange="filtro.'+id+'=this.value;render()"><option value="">'+rot+'</option>'+
@@ -558,29 +649,25 @@ function barraFiltros(comNovo){
   const pega=function(campo){ const m={}; ativos().forEach(function(o){ if(o[campo]) m[o[campo]]=1; }); return Object.keys(m).sort(); };
   return '<div class="barra">'+
     '<input placeholder="Buscar cliente, produto, profissional…" value="'+esc(filtro.busca)+'" oninput="filtro.busca=this.value;clearTimeout(window._tb);window._tb=setTimeout(render,250)" style="min-width:220px">'+
-    htmlPeriodoLista()+sel('marca','Todas as marcas',pega('marca'),filtro.marca)+
+    htmlPeriodo(filtro,'mudarPeriodoLista',true)+sel('marca','Todas as marcas',listaDeMarcas(),filtro.marca)+
     sel('vendedor','Todos os vendedores',pega('vendedor'),filtro.vendedor)+
     '<select onchange="filtro.temperatura=this.value;render()"><option value="">Todas as temperaturas</option>'+
       TEMPERATURAS.concat([{id:'sem',nome:'Sem marcação'}]).map(function(t){ return '<option value="'+t.id+'"'+(filtro.temperatura===t.id?' selected':'')+'>'+(t.icone?t.icone+' ':'')+t.nome+'</option>'; }).join('')+'</select>'+
-    // Impedimento (16/12/2026): lista fixa + "Sem impedimento marcado" para achar os que faltam.
-    '<select onchange="filtro.impedimento=this.value;render()"><option value="">Todos os impedimentos</option>'+
-      IMPEDIMENTOS.concat([{id:'sem',nome:'Sem impedimento marcado'}]).map(function(i){ return '<option value="'+esc(i.id)+'"'+(filtro.impedimento===i.id?' selected':'')+'>'+esc(i.nome)+'</option>'; }).join('')+'</select>'+
-    '<label style="font-size:13px;display:flex;gap:5px;align-items:center"><input type="checkbox"'+(filtro.semData?' checked':'')+' onchange="filtro.semData=this.checked;render()"> Só sem data</label>'+
     '<span class="esp"></span>'+
     (comNovo&&podeAlterar()?'<button class="btn btn-p" onclick="abrirFicha()">+ Novo orçamento</button>':'')+
   '</div>';
 }
 function filtrados(){
   const b=filtro.busca.toLowerCase();
-  const p=(filtro.periodo&&filtro.periodo!=='tudo')?periodoDe({periodo:filtro.periodo,de:filtro.de,ate:filtro.ate}):null;
+  const per=filtro.periodo||'tudo';
+  const p=(per!=='tudo'&&per!=='semdata')?periodoDe(filtro):null;
   return ativos().filter(function(o){
     if(p){ const d=String(o.dataOrcamento||'').slice(0,10); if(!d || (p.de&&d<p.de) || (p.ate&&d>p.ate)) return false; }
-    if(filtro.marca && o.marca!==filtro.marca) return false;
+    if(per==='semdata' && o.dataOrcamento) return false;
+    if(filtro.marca && chaveDaMarca(o.marca)!==chaveDaMarca(filtro.marca)) return false;
     if(filtro.vendedor && o.vendedor!==filtro.vendedor) return false;
-    if(filtro.semData && o.dataOrcamento) return false;
     if(filtro.temperatura==='sem' ? !!temperatura(o.temperatura) : (filtro.temperatura && o.temperatura!==filtro.temperatura)) return false;
-    if(filtro.impedimento==='sem' ? !!impedimentoDe(o.impedimento) : (filtro.impedimento && o.impedimento!==filtro.impedimento)) return false;
-    if(b && [o.cliente,o.produto,o.profissional,o.marca,o.vendedor,o.cidade].join(' ').toLowerCase().indexOf(b)<0) return false;
+    if(b && [o.cliente,o.produto,o.profissional,o.marca,o.vendedor,o.cidade,textoDoImpedimento(o)].join(' ').toLowerCase().indexOf(b)<0) return false;
     return true;
   });
 }
@@ -596,8 +683,12 @@ function htmlFunil(){
   const l=filtrados();
   const semData=ativos().filter(function(o){return !o.dataOrcamento;}).length;
   const semDono=nivel()>=NIVEL.gerente?ativos().filter(function(o){return !o.dono;}).length:0;
+  const incompletos=nivel()>=NIVEL.gerente?ativos().filter(faltaObrigatorio).length:0;
+  const foraPadrao=nivel()>=NIVEL.gerente?marcasForaDoPadrao().length:0;
   return (semDono?'<div class="aviso">'+semDono+' orçamento(s) <b>sem responsável</b>: nenhum funcionário vê esses, só administrador e gerente. Abra cada um e escolha o <b>Responsável no sistema</b>.</div>':'')+
-    (semData?'<div class="aviso">'+semData+' orçamento(s) sem data. Abra cada um e preencha a <b>Data do orçamento</b> para eles entrarem no relatório mês a mês. <a href="#" onclick="filtro.semData=true;filtro.periodo=\'tudo\';irPara(\'lista\');return false">Ver quais</a></div>':'')+
+    (semData?'<div class="aviso">'+semData+' orçamento(s) sem data. Abra cada um e preencha a <b>Data do orçamento</b> para eles entrarem no relatório mês a mês. <a href="#" onclick="filtro.periodo=\'semdata\';irPara(\'lista\');return false">Ver quais</a></div>':'')+
+    (incompletos?'<div class="aviso"><b>'+incompletos+' orçamento(s)</b> sem etapa, valor, marca ou impedimento. Abra cada um e complete os campos obrigatórios.</div>':'')+
+    (foraPadrao?'<div class="aviso">'+foraPadrao+' orçamento(s) com a <b>marca escrita diferente da oficial</b> (ex.: "arkos" em vez de "Arkos Brasil"). <a href="#" onclick="padronizarMarcas();return false">Ver e padronizar</a></div>':'')+
     barraFiltros(true)+
     '<div class="funil">'+ETAPAS.map(function(e){
       const da=l.filter(function(o){return (o.etapa||'proposta')===e.id;});
@@ -608,10 +699,31 @@ function htmlFunil(){
             '<div class="p">'+esc([o.produto,o.marca].filter(Boolean).join(' · '))+'</div>'+
             (o.valor?'<div class="v">'+moeda(o.valor)+'</div>':'')+
             '<div class="p">'+esc([o.vendedor,o.dataOrcamento?dataBR(o.dataOrcamento):''].filter(Boolean).join(' · '))+'</div>'+
-            (o.situacao?'<div class="p">→ '+esc(o.situacao)+'</div>':'')+
+            (textoDoImpedimento(o)?'<div class="p"><span class="pilula">'+esc(textoDoImpedimento(o))+'</span></div>':'')+
             (nivel()>=NIVEL.gerente?'<div class="p">👤 '+(o.dono?esc(nomeDoDono(o.dono)):'<i>sem responsável</i>')+'</div>':'')+etiquetas(o)+htmlTemp(o)+'</div>';
         }).join(''):'<div class="vazio" style="padding:14px">Nada aqui</div>')+'</div>';
     }).join('')+'</div>';
+}
+
+// Padronizar a grafia das marcas oficiais (gerente/admin), sempre com confirmação.
+async function padronizarMarcas(){
+  if(nivel()<NIVEL.gerente) return;
+  const l=marcasForaDoPadrao(); if(!l.length) return;
+  const g={}; l.forEach(function(o){ const k=String(o.marca).trim()+' → '+chaveDaMarca(o.marca).slice(1); g[k]=(g[k]||0)+1; });
+  const texto='Trocar a marca escrita de outro jeito pelo nome oficial?\n\n'+Object.keys(g).sort().map(function(k){ return '• "'+k.replace(' → ','" → ')+' ('+g[k]+')'; }).join('\n')+'\n\nCada orçamento ganha uma linha no histórico.';
+  if(!(await confirmar(texto,'Padronizar marcas','Padronizar'))) return;
+  const ok=await alterar(function(base){
+    let mudou=false;
+    base.orcamentos.forEach(function(o){
+      if(!o||o.excluido) return;
+      const k=chaveDaMarca(o.marca); if(k.charAt(0)!=='#' || String(o.marca).trim()===k.slice(1)) return;
+      if(!Array.isArray(o.notas)) o.notas=[];
+      o.notas.push({quando:agora(),quem:eu.n,texto:'Marca: '+String(o.marca).trim()+' → '+k.slice(1)+' (padronizada)'});
+      o.marca=k.slice(1); mudou=true;
+    });
+    if(!mudou) return false;
+  });
+  if(ok){ render(); aviso('Marcas padronizadas.','Pronto'); }
 }
 
 // ---------- temperatura (botão colorido na lateral do cartão) ----------
@@ -619,7 +731,7 @@ function htmlTemp(o){
   const t=temperatura(o.temperatura);
   const rot='Temperatura: '+(t?t.nome:'sem marcação');
   const cls='temp'+(t?' temp-'+t.id:'');
-  // Ícones empilhados na faixa (Fervendo = duas chamas, uma em cima da outra).
+  // Ícones empilhados na faixa (um por temperatura).
   const icones=t?Array.from(t.icone.matchAll(/\p{Extended_Pictographic}️?/gu)).map(function(m){ return '<span aria-hidden="true">'+m[0]+'</span>'; }).join(''):'';
   if(!podeAlterar()) return t?'<span class="'+cls+'" title="'+rot+'">'+icones+'</span>':'';
   return '<button type="button" class="'+cls+'" title="'+rot+' (clique para mudar)" aria-label="'+rot+'" onclick="event.stopPropagation();menuTemperatura(this,\''+esc(o.id)+'\')">'+icones+'</button>';
@@ -657,24 +769,39 @@ async function marcarTemperatura(id,t){
 const ANEXO_MAX=10*1024*1024;
 const ANEXO_ACEITOS=/\.(pdf|jpe?g|png|webp|gif|heic|xlsx?|csv|docx?)$/i;
 const ANEXO_DICA='PDF, imagem/print, planilha ou Word, até 10 MB cada.';
+// Orçamento novo: os arquivos escolhidos esperam aqui e sobem depois de salvar.
+let _fila=[];
+function arquivoRecusado(f){
+  if(!ANEXO_ACEITOS.test(f.name)) return '"'+f.name+'" não foi anexado: tipo de arquivo não aceito.\n\nUse PDF, imagem (JPG, PNG), planilha (XLS, XLSX, CSV) ou Word (DOC, DOCX).';
+  if(f.size>ANEXO_MAX) return '"'+f.name+'" tem mais de 10 MB. Diminua o arquivo (ex.: salve o PDF em qualidade menor) e tente de novo.';
+  return '';
+}
+function tirarDaFila(i){ _fila.splice(i,1); mostrarAnexosFicha(); }
+function htmlFila(salvo){
+  return _fila.map(function(f,i){
+    return '<tr><td>📎 '+esc(f.name)+' <span class="dica">'+tamanhoBR(f.size)+'</span> <span class="etq etq-semdata">'+(salvo?'não enviado':'aguardando salvar')+'</span></td>'+
+      '<td style="text-align:right;white-space:nowrap">'+(salvo?'<button type="button" class="btn" onclick="enviarFila()">Tentar de novo</button> ':'')+'<button type="button" class="btn" onclick="tirarDaFila('+i+')">Remover</button></td></tr>';
+  }).join('');
+}
 function podeApagarAnexo(a){ return podeAlterar() && (a.por===eu.u || nivel()>=NIVEL.gerente); }
 function mostrarAnexosFicha(){
   const o=fichaId?ativos().find(function(x){ return x.id===fichaId; }):null;
-  if(!o){
-    $('f-anexos-titulo').textContent='Anexos';
-    $('f-anexos').innerHTML='<div class="dica">Salve o orçamento primeiro; depois dá para anexar arquivos.</div>';
-    $('f-anexar-barra').classList.add('oculto'); return;
-  }
   $('f-anexar-barra').classList.toggle('oculto',!podeAlterar());
+  if(!o){
+    $('f-anexos-titulo').textContent='Anexos'+(_fila.length?' ('+_fila.length+')':'');
+    $('f-anexos').innerHTML=_fila.length?'<div class="tabela-caixa"><table><tbody>'+htmlFila(false)+'</tbody></table></div>'
+      :'<div class="dica">Pode escolher os arquivos agora: eles sobem quando o orçamento for salvo.</div>';
+    return;
+  }
   const l=o.anexos||[];
-  $('f-anexos-titulo').textContent='Anexos ('+l.length+')';
-  $('f-anexos').innerHTML=l.length?'<div class="tabela-caixa"><table><tbody>'+l.map(function(a){
+  $('f-anexos-titulo').textContent='Anexos ('+(l.length+_fila.length)+')';
+  $('f-anexos').innerHTML=(l.length||_fila.length)?'<div class="tabela-caixa"><table><tbody>'+l.map(function(a){
     const id=esc(a.id);
     return '<tr><td>📎 '+esc(a.nome)+' <span class="dica">'+tamanhoBR(a.tamanho)+' · '+dataBR(a.em)+' · '+esc(a.porNome||a.por)+'</span></td>'+
       '<td style="text-align:right;white-space:nowrap"><button type="button" class="btn" onclick="abrirAnexo(\''+id+'\',\'ver\')">Ver</button> '+
       '<button type="button" class="btn" onclick="abrirAnexo(\''+id+'\',\'baixar\')">Baixar</button>'+
       (podeApagarAnexo(a)?' <button type="button" class="btn" style="color:var(--vermelho)" onclick="apagarAnexo(\''+id+'\')">Apagar</button>':'')+'</td></tr>';
-  }).join('')+'</tbody></table></div>':'<div class="dica">Nenhum anexo.</div>';
+  }).join('')+htmlFila(true)+'</tbody></table></div>':'<div class="dica">Nenhum anexo.</div>';
 }
 async function enviarArquivo(id,f){
   const url=WORKER+'?orcamento='+encodeURIComponent(id)+'&nome='+encodeURIComponent(f.name);
@@ -688,13 +815,16 @@ async function enviarArquivo(id,f){
 async function anexarArquivos(lista){
   const id=fichaId, arquivos=Array.from(lista||[]);
   $('f-arquivo').value='';
-  if(!id||!arquivos.length) return;
+  if(!arquivos.length) return;
+  if(!id){   // orçamento ainda não salvo: vai para a fila
+    for(const f of arquivos){ const erro=arquivoRecusado(f); if(erro) await aviso(erro); else _fila.push(f); }
+    mostrarAnexosFicha(); return;
+  }
   const msg=function(t){ $('f-anexo-msg').textContent=t; };
   let algum=false;
   for(let i=0;i<arquivos.length;i++){
     const f=arquivos[i];
-    if(!ANEXO_ACEITOS.test(f.name)){ await aviso('"'+f.name+'" não foi anexado: tipo de arquivo não aceito.\n\nUse PDF, imagem (JPG, PNG), planilha (XLS, XLSX, CSV) ou Word (DOC, DOCX).'); continue; }
-    if(f.size>ANEXO_MAX){ await aviso('"'+f.name+'" tem mais de 10 MB. Diminua o arquivo (ex.: salve o PDF em qualidade menor) e tente de novo.'); continue; }
+    const erro=arquivoRecusado(f); if(erro){ await aviso(erro); continue; }
     msg('Enviando '+(arquivos.length>1?(i+1)+' de '+arquivos.length+': ':'')+f.name+'…');
     const r=await enviarArquivo(id,f);
     if(!eu) return;
@@ -707,6 +837,29 @@ async function anexarArquivos(lista){
   msg(ANEXO_DICA);
   // O banco mudou de versão: busca de novo, para a próxima gravação não dar conflito à toa.
   if(algum && await carregar()){ render(); if(fichaId===id) mostrarAnexosFicha(); }
+}
+// Depois de salvar: manda os arquivos da fila pelo mesmo caminho de sempre.
+async function enviarFila(){
+  const id=fichaId; if(!id||!_fila.length) return;
+  $('f-salvar').disabled=true;
+  const lista=_fila.slice(), falhas=[];
+  for(let i=0;i<lista.length;i++){
+    const f=lista[i];
+    $('f-anexo-msg').textContent='Enviando '+(i+1)+' de '+lista.length+': '+f.name+'…';
+    const r=await enviarArquivo(id,f);
+    if(!eu) return;
+    if(r.status===200){
+      _fila.splice(_fila.indexOf(f),1);
+      const o=(dados.orcamentos||[]).find(function(x){ return x.id===id; }); if(o) o.anexos=r.j.anexos||[];
+    } else falhas.push('• '+f.name+' ('+(r.j.erro||'erro ao enviar')+')');
+    if(fichaId===id) mostrarAnexosFicha();
+  }
+  $('f-salvar').disabled=false; $('f-anexo-msg').textContent=ANEXO_DICA;
+  if(await carregar()) render();
+  if(fichaId!==id) return;
+  mostrarAnexosFicha();
+  if(falhas.length){ aviso('O orçamento foi salvo, mas '+(falhas.length>1?'estes arquivos não subiram':'este arquivo não subiu')+':\n\n'+falhas.join('\n')+'\n\nUse "Tentar de novo" na lista de anexos.','Anexos não enviados'); return; }
+  fecharFicha(true);
 }
 async function abrirAnexo(anexoId,modo){
   const o=ativos().find(function(x){ return x.id===fichaId; });
@@ -731,12 +884,12 @@ async function apagarAnexo(anexoId){
 function htmlLista(){
   const l=filtrados().slice().sort(function(a,b){ return String(b.dataOrcamento||'9999').localeCompare(String(a.dataOrcamento||'9999')); });
   const soma=l.reduce(function(s,o){return s+(Number(o.valor)||0);},0);
-  return barraFiltros(true)+'<div class="tabela-caixa"><table><thead><tr><th>Data</th><th>Cliente</th><th>Produto</th><th>Marca</th><th>Profissional</th><th>Vendedor</th>'+(nivel()>=NIVEL.gerente?'<th>Responsável</th>':'')+'<th>Etapa</th><th class="num">Valor</th><th>Prazo</th><th>Situação</th><th>Impedimento</th></tr></thead><tbody>'+
+  return barraFiltros(true)+'<div class="tabela-caixa"><table><thead><tr><th>Data</th><th>Cliente</th><th>Produto</th><th>Marca</th><th>Profissional</th><th>Vendedor</th>'+(nivel()>=NIVEL.gerente?'<th>Responsável</th>':'')+'<th>Etapa</th><th class="num">Valor</th><th>Prazo</th><th>Impedimento</th></tr></thead><tbody>'+
     (l.length?l.map(function(o){
       const t=temperatura(o.temperatura);
-      return '<tr class="clic" onclick="abrirFicha(\''+esc(o.id)+'\')"><td>'+(o.dataOrcamento?dataBR(o.dataOrcamento):'<span class="etq etq-semdata">sem data</span>')+'</td><td>'+(t?'<span title="'+t.nome+'">'+t.icone+'</span> ':'')+esc(o.cliente)+'</td><td>'+esc(o.produto)+'</td><td>'+esc(o.marca)+'</td><td>'+esc(o.profissional)+'</td><td>'+esc(o.vendedor)+'</td>'+(nivel()>=NIVEL.gerente?'<td>'+(o.dono?esc(nomeDoDono(o.dono)):'<i class="dica">sem responsável</i>')+'</td>':'')+'<td>'+esc(etapa(o.etapa).nome)+'</td><td class="num">'+moeda(o.valor)+'</td><td>'+esc(o.prazo)+'</td><td>'+esc(o.situacao)+'</td><td>'+(textoDoImpedimento(o)?'<span class="pilula">'+esc(textoDoImpedimento(o))+'</span>':'')+'</td></tr>';
-    }).join(''):'<tr><td colspan="'+(nivel()>=NIVEL.gerente?12:11)+'" class="vazio">Nenhum orçamento com esses filtros.</td></tr>')+
-    '</tbody><tfoot><tr><td colspan="'+(nivel()>=NIVEL.gerente?8:7)+'">'+l.length+' orçamento(s)</td><td class="num">'+moeda(soma)+'</td><td colspan="3"></td></tr></tfoot></table></div>';
+      return '<tr class="clic" onclick="abrirFicha(\''+esc(o.id)+'\')"><td>'+(o.dataOrcamento?dataBR(o.dataOrcamento):'<span class="etq etq-semdata">sem data</span>')+'</td><td>'+(t?'<span title="'+t.nome+'">'+t.icone+'</span> ':'')+esc(o.cliente)+'</td><td>'+esc(o.produto)+'</td><td>'+esc(o.marca)+'</td><td>'+esc(o.profissional)+'</td><td>'+esc(o.vendedor)+'</td>'+(nivel()>=NIVEL.gerente?'<td>'+(o.dono?esc(nomeDoDono(o.dono)):'<i class="dica">sem responsável</i>')+'</td>':'')+'<td>'+esc(etapa(o.etapa).nome)+'</td><td class="num">'+moeda(o.valor)+'</td><td>'+esc(o.prazo)+'</td><td>'+(textoDoImpedimento(o)?'<span class="pilula">'+esc(textoDoImpedimento(o))+'</span>':'')+'</td></tr>';
+    }).join(''):'<tr><td colspan="'+(nivel()>=NIVEL.gerente?11:10)+'" class="vazio">Nenhum orçamento com esses filtros.</td></tr>')+
+    '</tbody><tfoot><tr><td colspan="'+(nivel()>=NIVEL.gerente?8:7)+'">'+l.length+' orçamento(s)</td><td class="num">'+moeda(soma)+'</td><td colspan="2"></td></tr></tfoot></table></div>';
 }
 
 // ---------- da Daluminium ----------
@@ -825,7 +978,7 @@ async function acompanharDal(){
     if(base.orcamentos.some(function(x){ return x.dalId===o.id && !x.excluido; })) return false;
     base.orcamentos.push({id:id,dalId:o.id,dataOrcamento:String(o.criadoEm||'').slice(0,10),etapa:'proposta',
       cliente:o.cliente||'',telefone:o.telefone||'',cidade:o.cidade||'',uf:'RO',vendedor:o.vendedora||'',valor:Number(o.valor)||0,
-      situacao:'Veio da Daluminium',criadoEm:agora(),criadoPor:eu.n,atualizadoEm:agora(),atualizadoPor:eu.n,
+      contexto:'Veio da Daluminium. O que o cliente quer: '+(o.interesse||'—'),criadoEm:agora(),criadoPor:eu.n,atualizadoEm:agora(),atualizadoPor:eu.n,
       notas:[{quando:agora(),quem:eu.n,texto:'Veio da Daluminium (vendedora '+(o.vendedora||'—')+'). O que o cliente quer: '+(o.interesse||'—')}]});
   });
   if(!ok){ aviso('Não consegui criar. Atualize a tela e tente de novo.'); return; }
@@ -838,11 +991,10 @@ const LOGO_RELATORIO='data:image/svg+xml;base64,PHN2ZyBpZD0iTGF5ZXJfMSIgZGF0YS1u
 // ---- RELATÓRIO (16/12/2026, no modelo do CRM da Daluminium e do PDF "Relatorio CRM Solutio") ----
 // O período, a marca e o vendedor valem para TODAS as partes. Contas pela data do
 // orçamento; "Vindos da Daluminium" pela data em que foram lançados lá.
-let _rel={periodo:'ano',de:'',ate:'',marca:'',vendedor:''};
+let _rel={periodo:'ano',de:'',ate:'',mes:'',anoSel:'',marca:'',vendedor:''};
 function mudarRelatorio(campo,valor){
-  _rel[campo]=valor;
-  if(campo==='periodo' && valor==='pers' && !_rel.de){ _rel.de=hojePV().slice(0,7)+'-01'; _rel.ate=hojePV(); }
-  render();
+  if(['periodo','de','ate','mes','anoSel'].indexOf(campo)>=0){ mudarPeriodo(_rel,campo,valor); return; }
+  _rel[campo]=valor; render();
 }
 function htmlRelatorio(){
   const p=periodoDe(_rel), hoje=hojePV();
@@ -866,7 +1018,7 @@ function htmlRelatorio(){
 
   // nome do período e faixa de datas
   const faixa=(!p.de&&!p.ate)?'todas as datas':(p.de?dataBR(p.de):'o início')+' a '+(p.ate?dataBR(p.ate):'hoje');
-  const nomePer=_rel.periodo==='pers'?faixa:((PERIODOS.find(function(x){ return x[0]===_rel.periodo; })||[0,''])[1]);
+  const nomePer=nomeDoPeriodo(_rel);
 
   // meses do período (em "Tudo", do orçamento mais antigo até hoje)
   const datas=doPer.map(function(o){ return String(o.dataOrcamento).slice(0,10); }).sort();
@@ -890,7 +1042,8 @@ function htmlRelatorio(){
     const sub=[o.marca?nomeMarca(o):'',o.produto].filter(Boolean).join(' · ');
     const nome=esc(o.cliente||'—');
     return '<td>'+(t?'<span class="bola" style="background:'+t.cor+'" title="'+esc(t.nome)+'"></span>':'<span class="bola"></span>')+
-      (forte?'<b>'+nome+'</b>':nome)+(sub?'<div class="sub">'+esc(sub)+'</div>':'')+'</td>';
+      (forte?'<b>'+nome+'</b>':nome)+(sub?'<div class="sub">'+esc(sub)+'</div>':'')+
+      (forte&&o.contexto?'<div class="sub">'+esc(o.contexto.length>220?o.contexto.slice(0,220)+'…':o.contexto)+'</div>':'')+'</td>';
   };
   // "Parado há X dias" em vermelho só em Proposta e Negociação, passando de 7 dias.
   const ultima=function(o,alerta){
@@ -956,13 +1109,10 @@ function htmlRelatorio(){
 
   // filtros
   const opt=function(v,t,s){ return '<option value="'+esc(v)+'"'+(v===s?' selected':'')+'>'+esc(t)+'</option>'; };
-  const nomesMarcas=Object.keys(mapa).map(function(k){ return mapa[k].nome; }).sort(function(a,b){ return a.localeCompare(b,'pt-BR'); });
+  const nomesMarcas=listaDeMarcas();
   const vends={}; ativos().forEach(function(o){ if(o.vendedor) vends[o.vendedor]=1; });
   const barra='<div class="barra">'+
-    '<select onchange="mudarRelatorio(\'periodo\',this.value)" title="Pela data do orçamento">'+PERIODOS.map(function(x){ return opt(x[0],x[1],_rel.periodo); }).join('')+'</select>'+
-    (_rel.periodo==='pers'
-      ?'<input type="date" value="'+esc(_rel.de)+'" onchange="mudarRelatorio(\'de\',this.value)"> até <input type="date" value="'+esc(_rel.ate)+'" onchange="mudarRelatorio(\'ate\',this.value)">'
-      :'<span class="chip-periodo">'+esc(faixa)+'</span>')+
+    htmlPeriodo(_rel,'mudarRelatorio',false)+
     '<select onchange="mudarRelatorio(\'marca\',this.value)">'+opt('','Todas as marcas',_rel.marca)+nomesMarcas.map(function(x){ return opt(x,x,_rel.marca); }).join('')+'</select>'+
     '<select onchange="mudarRelatorio(\'vendedor\',this.value)">'+opt('','Todos os vendedores',_rel.vendedor)+Object.keys(vends).sort().map(function(x){ return opt(x,x,_rel.vendedor); }).join('')+'</select>'+
     '<span class="esp"></span><button class="btn" onclick="window.print()">Imprimir / PDF</button></div>';
@@ -971,7 +1121,7 @@ function htmlRelatorio(){
     esc([_rel.marca,_rel.vendedor].filter(Boolean).join(' · ')||'Todas as marcas e vendedores')+' · '+esc(faixa)+' · emitido em '+new Date().toLocaleDateString('pt-BR')+' por '+esc(eu.n)+'</div></div>';
 
   return timbre+barra+
-    (semData.length?'<div class="aviso">'+semData.length+' orçamento(s) ('+moeda(soma(semData))+') estão <b>sem data</b> e não entram nestes números. <a href="#" onclick="filtro.semData=true;filtro.periodo=\'tudo\';irPara(\'lista\');return false">Preencher agora</a></div>':'')+
+    (semData.length?'<div class="aviso">'+semData.length+' orçamento(s) ('+moeda(soma(semData))+') estão <b>sem data</b> e não entram nestes números. <a href="#" onclick="filtro.periodo=\'semdata\';irPara(\'lista\');return false">Preencher agora</a></div>':'')+
     '<div class="resumo">'+
       '<div class="cartao"><div class="n">'+tot.q+'</div><div class="t">orçamentos no período</div></div>'+
       '<div class="cartao"><div class="n">'+moeda(tot.v)+'</div><div class="t">valor orçado</div></div>'+
@@ -1005,14 +1155,16 @@ function abrirFicha(id){
   const o=id?ativos().find(function(x){return x.id===id;}):null;
   if(id&&!o){ aviso('Este orçamento não está mais aqui. Atualize a tela.'); return; }
   fichaId=id||null;
-  $('f-etapa').innerHTML=ETAPAS.map(function(e){return '<option value="'+e.id+'">'+esc(e.nome)+'</option>';}).join('');
+  $('f-etapa').innerHTML='<option value="">Escolha a etapa</option>'+ETAPAS.map(function(e){return '<option value="'+e.id+'">'+esc(e.nome)+'</option>';}).join('');
+  _fila=[];
+  document.querySelectorAll('#ficha .falta').forEach(function(el){ el.classList.remove('falta'); });
   const p=function(c,v){ $(c).value=v==null?'':v; };
-  const x=o||{etapa:'proposta',dataOrcamento:new Date(Date.now()-4*3600e3).toISOString().slice(0,10),uf:'RO',cidade:'Porto Velho'};
-  p('f-data',x.dataOrcamento); p('f-etapa',x.etapa||'proposta'); p('f-cliente',x.cliente); p('f-telefone',x.telefone);
+  const x=o||{etapa:'',dataOrcamento:new Date(Date.now()-4*3600e3).toISOString().slice(0,10),uf:'RO',cidade:'Porto Velho'};
+  p('f-data',x.dataOrcamento); p('f-etapa',etapaValida(x.etapa)?x.etapa:''); p('f-cliente',x.cliente); p('f-telefone',x.telefone);
   p('f-produto',x.produto); p('f-marca',x.marca); p('f-valor',valorCampo(x.valor)); p('f-vendedor',x.vendedor);
   p('f-profissional',x.profissional); p('f-prazo',x.prazo); p('f-cidade',x.cidade); p('f-uf',x.uf);
-  p('f-situacao',x.situacao); p('f-motivo',x.motivoPerda); p('f-nota',''); p('f-temp',temperatura(x.temperatura)?x.temperatura:'');
-  $('f-impedimento').innerHTML='<option value="">Escolha opção</option>'+IMPEDIMENTOS.map(function(i){ return '<option value="'+esc(i.id)+'">'+esc(i.nome)+'</option>'; }).join('');
+  p('f-contexto',x.contexto); p('f-motivo',x.motivoPerda); p('f-temp',temperatura(x.temperatura)?x.temperatura:'');
+  $('f-impedimento').innerHTML='<option value="">Escolha uma opção</option>'+IMPEDIMENTOS.map(function(i){ return '<option value="'+esc(i.id)+'">'+esc(i.nome)+'</option>'; }).join('');
   p('f-impedimento',impedimentoDe(x.impedimento)?x.impedimento:''); p('f-imp-outro',x.impedimentoOutro);
   // Responsável: só admin e gerente escolhem (o funcionário é sempre ele mesmo).
   const ger=nivel()>=NIVEL.gerente;
@@ -1026,6 +1178,7 @@ function abrirFicha(id){
     $('f-dono').value=atual;
   }
   mostrarMotivo();
+  $('f-hist-titulo').classList.toggle('oculto',!(x.notas||[]).length);
   $('f-notas').innerHTML=(x.notas||[]).slice().reverse().map(function(n){ return '<div class="nota"><b>'+dataBR(n.quando)+' · '+esc(n.quem)+'</b>'+esc(n.texto)+'</div>'; }).join('');
   $('f-quem').textContent=o?('Lançado por '+(o.criadoPor||'—')+(o.criadoEm?' em '+dataBR(o.criadoEm):'')+(o.atualizadoPor?' · última alteração: '+o.atualizadoPor+' em '+dataBR(o.atualizadoEm):'')):'';
   $('ficha-titulo').textContent=o?(o.cliente||'Orçamento'):'Novo orçamento';
@@ -1044,7 +1197,13 @@ function mostrarMotivo(){
   $('fg-motivo').classList.toggle('oculto',etapa($('f-etapa').value).tipo!=='perdido');
   $('fg-imp-outro').classList.toggle('oculto',$('f-impedimento').value!=='outros');
 }
-function fecharFicha(){ $('ficha').classList.remove('on'); fichaId=null; }
+function fecharFicha(semPerguntar){
+  if(!semPerguntar && _fila.length){
+    confirmar('Os anexos ainda não foram enviados.\n\nSe fechar agora, eles ficam de fora.','Anexos não enviados','Fechar mesmo assim').then(function(ok){ if(ok) fecharFicha(true); });
+    return;
+  }
+  _fila=[]; $('ficha').classList.remove('on'); fichaId=null;
+}
 
 // ---------- enviar o orçamento pronto para a Daluminium (gerente e admin) ----------
 let _envioId=null;
@@ -1081,45 +1240,65 @@ async function enviarParaDal(){
   const r=await api('enviar-daluminium','POST',{orcamentoId:_envioId,valor:valor,produto:$('ed-produto').value.trim(),marca:$('ed-marca').value.trim(),obs:$('ed-obs').value.trim(),arquivo:arquivo});
   $('ed-enviar').disabled=false;
   if(r.status!==200) return msg(r.j.erro||'Não consegui enviar.');
-  const id=_envioId; fecharEnvioDal(); fecharFicha();
+  const id=_envioId; fecharEnvioDal(); fecharFicha(true);
   await carregar(); render(); carregarDal();
   aviso(r.j.criado?'Enviado. Foi criado um negócio novo no CRM da Daluminium com este orçamento.':'Enviado. O orçamento pronto já está no negócio da vendedora, no CRM da Daluminium.','Pronto');
 }
+function juntarComE(l){ return l.length<2?l.join(''):l.slice(0,-1).join(', ')+' e '+l[l.length-1]; }
 async function salvarFicha(){
   const v=function(id){ return $(id).value.trim(); };
   const f={dataOrcamento:v('f-data'),etapa:v('f-etapa'),cliente:v('f-cliente'),telefone:v('f-telefone'),produto:v('f-produto'),
     marca:v('f-marca'),valor:lerValor(v('f-valor')),vendedor:v('f-vendedor'),profissional:v('f-profissional'),prazo:v('f-prazo'),
-    cidade:v('f-cidade'),uf:v('f-uf').toUpperCase(),situacao:v('f-situacao'),motivoPerda:etapa(v('f-etapa')).tipo==='perdido'?v('f-motivo'):'',
+    cidade:v('f-cidade'),uf:v('f-uf').toUpperCase(),motivoPerda:etapa(v('f-etapa')).tipo==='perdido'?v('f-motivo'):'',
     temperatura:temperatura(v('f-temp'))?v('f-temp'):'',
     impedimento:impedimentoDe(v('f-impedimento'))?v('f-impedimento'):'',
-    impedimentoOutro:v('f-impedimento')==='outros'?v('f-imp-outro'):''};
+    impedimentoOutro:v('f-impedimento')==='outros'?v('f-imp-outro'):'',
+    contexto:v('f-contexto')};
   if(nivel()>=NIVEL.gerente) f.dono=$('f-dono').value;
-  if(!f.cliente){ aviso('Preencha o nome do cliente.').then(function(){ $('f-cliente').focus(); }); return; }
-  if(etapa(f.etapa).tipo==='aberto' && !f.impedimento){ aviso('Escolha o impedimento. Se não houver nenhum, marque "Nenhum".').then(function(){ $('f-impedimento').focus(); }); return; }
-  if(f.impedimento==='outros' && !f.impedimentoOutro){ aviso('Escreva qual é o impedimento.').then(function(){ $('f-imp-outro').focus(); }); return; }
+  // Obrigatórios, na ordem em que aparecem na ficha. Os anexos da fila não se perdem.
+  document.querySelectorAll('#ficha .falta').forEach(function(el){ el.classList.remove('falta'); });
+  const faltam=[];
+  if(!etapaValida(f.etapa)) faltam.push(['f-etapa','a Etapa']);
+  if(!f.cliente) faltam.push(['f-cliente','o Cliente']);
+  if(!f.marca) faltam.push(['f-marca','a Marca']);
+  if(!(f.valor>0)) faltam.push(['f-valor','o Valor (maior que zero)']);
+  if(etapaValida(f.etapa) && etapa(f.etapa).tipo==='aberto' && !f.impedimento) faltam.push(['f-impedimento','o Impedimento (se não houver nenhum, escolha "Nenhum")']);
+  if(f.impedimento==='outros' && !f.impedimentoOutro) faltam.push(['f-imp-outro','qual é o impedimento ("Qual?")']);
+  if(faltam.length){
+    faltam.forEach(function(x){ $(x[0]).classList.add('falta'); });
+    aviso('Para salvar, preencha '+juntarComE(faltam.map(function(x){ return x[1]; }))+'.'+(_fila.length?'\n\nOs anexos escolhidos continuam na fila.':''),'Falta preencher')
+      .then(function(){ $(faltam[0][0]).focus(); });
+    return;
+  }
   if(f.dataOrcamento && f.dataOrcamento>new Date().toISOString().slice(0,10)){ aviso('A data do orçamento está no futuro. Confira.'); return; }
-  const nota=v('f-nota');
   const id=fichaId||novoId();
   $('f-salvar').disabled=true;
   const ok=await alterar(function(base){
     let o=base.orcamentos.find(function(x){return x.id===id;});
+    const novo=!o;
     if(!o){ o={id:id,criadoEm:agora(),criadoPor:eu.n,notas:[]}; base.orcamentos.push(o); }
-    const antes=o.etapa;
+    const antes=o.etapa, impAntes=textoDoImpedimento(o)||'—', ctxAntes=String(o.contexto||'');
     Object.assign(o,f);
     if(!Array.isArray(o.notas)) o.notas=[];
     if(antes && antes!==f.etapa) o.notas.push({quando:agora(),quem:eu.n,texto:'Etapa: '+etapa(antes).nome+' → '+etapa(f.etapa).nome});
-    if(nota) o.notas.push({quando:agora(),quem:eu.n,texto:nota});
+    const impDepois=textoDoImpedimento(o)||'—';
+    if(!novo && impDepois!==impAntes) o.notas.push({quando:agora(),quem:eu.n,texto:'Impedimento: '+impAntes+' → '+impDepois});
+    if(f.contexto!==ctxAntes) o.notas.push({quando:agora(),quem:eu.n,texto:f.contexto?'Contextualização atualizada: '+f.contexto:'Contextualização apagada'});
     if(etapa(f.etapa).tipo!=='aberto' && etapa(antes).tipo==='aberto') o.fechadoEm=agora();
     o.atualizadoEm=agora(); o.atualizadoPor=eu.n;
   });
   $('f-salvar').disabled=false;
-  if(ok){ fecharFicha(); render(); }
+  if(!ok) return;
+  if(_fila.length){ fichaId=id; $('ficha-titulo').textContent=f.cliente; render(); await enviarFila(); return; }
+  fecharFicha(true); render();
 }
+// Campo em vermelho volta ao normal quando a pessoa mexe nele.
+['input','change'].forEach(function(ev){ $('ficha').addEventListener(ev,function(e){ if(e.target&&e.target.classList) e.target.classList.remove('falta'); }); });
 async function excluirOrcamento(){
   const id=fichaId; const o=ativos().find(function(x){return x.id===id;});
   if(!o||!(await confirmar('Excluir o orçamento de '+(o.cliente||'—')+'?\n\nEle sai das telas e dos relatórios. (Fica guardado no histórico do banco.)','Excluir orçamento','Excluir'))) return;
   const ok=await alterar(function(base){ const x=base.orcamentos.find(function(y){return y.id===id;}); if(!x) return false; x.excluido=true; x.excluidoEm=agora(); x.excluidoPor=eu.n; });
-  if(ok){ fecharFicha(); render(); }
+  if(ok){ fecharFicha(true); render(); }
 }
 
 // ---------- senha ----------
